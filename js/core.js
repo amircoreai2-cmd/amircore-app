@@ -44,6 +44,7 @@ const ICON={
  heart:'<path d="M12 20S3 14.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 14.500 12 20 12 20z"/>',
  up:'<path d="M7 11v10H3V11zm0 0 5-8c3 0 2 4 2 6h5a2 2 0 0 1 2 2.500l-2 8a2 2 0 0 1-2 1.500H7"/>',
  send:'<path d="m3 11 18-8-8 18-2-8z"/>',music:'<path d="M9 18V5l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm11-3a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>',
+ down:'<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
  close:'<path d="M5 5l14 14M19 5 5 19"/>',back:'<path d="m14 5-7 7 7 7"/>'
 };
 const icon=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -66,3 +67,18 @@ const field=(name,label,extra='')=>`<label><span>${label}</span><input name="${n
 const area=(name,label,extra='')=>`<label><span>${label}</span><textarea name="${name}" rows="5" ${extra} required></textarea></label>`;
 const phoneField=(v='')=>field('phone',L('شماره تلفن','Phone number'),`inputmode="tel" dir="ltr" maxlength="11" placeholder="09123456789" value="${esc(v)}"`);
 const btn=t=>`<button class="btn" type="submit">${t}</button>`;
+
+/* delivered files: list and download (the link is created on request and expires after a few minutes) */
+const fileSize=n=>n>1048576?num((n/1048576).toFixed(1))+' MB':num(Math.max(1,Math.round(n/1024)))+' KB';
+const fileList=(code,files)=>files&&files.length?`<div class="files"><b>${L('فایل تحویلی','Your files')}</b>${files.map(f=>`<button type="button" class="file" data-file="${f.id}" data-code="${esc(code)}">${icon('down')}<span dir="auto">${esc(f.name)}</span><small dir="ltr">${fileSize(f.size)}</small></button>`).join('')}</div>`:'';
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-file]');if(!b)return;b.disabled=true;
+  try{const {data,error}=await sb.functions.invoke('delivery',{body:{code:b.dataset.code,file_id:+b.dataset.file}});
+    if(error||!data?.url)throw error||new Error('failed');
+    const a=document.createElement('a');a.href=data.url;a.rel='noopener';document.body.append(a);a.click();a.remove();
+  }catch(_){say(L('دانلود انجام نشد. دوباره تلاش کنید.','Download failed. Please try again.'))}
+  b.disabled=false;
+});
+/* never run inside another site's frame */
+if(top!==self)document.documentElement.hidden=true;
+if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

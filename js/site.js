@@ -58,7 +58,7 @@ const OPEN={
    const run=async c=>{const r=await rpc('track',{p_code:c});
      if(!r){out.innerHTML=`<p class="empty">${L('کدی با این مشخصات پیدا نشد.','No match for this code.')}</p>`;return}
      out.innerHTML=(r.type==='order'?stepper(r.status):`<p class="status s-${r.status}">${stName(r.status)}</p>`)+(r.type==='order'
-       ?`<p><b>${esc(r.project_type)}</b> · ${fmtDate(r.created_at)}</p>${r.reply?`<div class="bubble">${esc(r.reply)}</div>`:''}`
+       ?`<p><b>${esc(r.project_type)}</b> · ${fmtDate(r.created_at)}</p>${r.reply?`<div class="bubble">${esc(r.reply)}</div>`:''}${fileList(r.code,r.files)}`
        :`<div class="thread">${(r.messages||[]).map(m=>`<div class="bubble ${m.from_admin?'':'me'}">${esc(m.body)}<time>${fmtDate(m.created_at)}</time></div>`).join('')}</div>${['cancelled','closed'].includes(r.status)?'':`<form class="form reply">${area('message',L('پیام بعدی','Follow-up message'))}${btn(L('ارسال','Send'))}</form>`}`);
      const f=$('form.reply',out);if(f)onSubmit(f,async d=>{await rpc('reply_ticket',{p_code:r.code,p_message:d.message});say(L('ارسال شد','Sent'));await run(r.code)})};
    onSubmit($('form',b),d=>run(d.code));if(code)run(code).catch(e=>say(errText(e)))})},
@@ -66,7 +66,7 @@ const OPEN={
    await rpc('submit_suggestion',{p_name:d.name,p_prompt:d.prompt});closeModal();say(L('پیشنهاد شما رسید. سپاس!','Thanks, we received it!'))}))},
  app(){startMusic();location.hash='app'},
  explore(){$('#explore').scrollIntoView({behavior:'smooth'})},
- assistant(){say(L('دستیار هوش مصنوعی به‌زودی فعال می‌شود.','The AI assistant is coming soon.'))},
+ assistant(){openAssistant()},
  terms(){legal(L('شرایط استفاده','Terms of use'),TERMS)},
  privacy(){legal(L('حریم خصوصی','Privacy policy'),PRIVACY)}
 };
@@ -79,6 +79,7 @@ const TERMS=[
 const PRIVACY=[
  ['اطلاعاتی که می‌گیریم','What we collect','نام، شماره تلفن، ایمیل (اختیاری)، متن سفارش‌ها و پیام‌ها. برای پسندها یک شناسه تصادفی در مرورگر شما ذخیره می‌شود.','Name, phone number, email (optional), and the text of your orders and messages. A random ID in your browser is used for likes.'],
  ['کاربرد اطلاعات','How we use it','فقط برای رسیدگی به سفارش، پشتیبانی و ارتباط با شما. اطلاعات شما فروخته نمی‌شود.','Only to handle orders, give support and contact you. We do not sell your data.'],
+ ['فایل‌های تحویلی','Delivered files','فایل‌ها خصوصی نگهداری می‌شوند و با حساب شما یا کد پیگیری سفارش قابل دریافت‌اند؛ کد پیگیری را در اختیار دیگران نگذارید.','Files are stored privately and can be downloaded from your account or with the order tracking code, so keep that code to yourself.'],
  ['محل نگهداری','Where it is stored','داده‌ها روی زیرساخت ابری Supabase در خارج از ایران نگهداری می‌شود. رمز عبور به‌صورت رمزنگاری‌شده (هش) ذخیره می‌شود. مدیر سامانه به سفارش‌ها و پیام‌ها دسترسی دارد.','Data is stored on Supabase cloud servers outside Iran. Passwords are stored hashed. The platform manager can read orders and messages.'],
  ['حذف اطلاعات','Deletion','برای اصلاح یا حذف اطلاعات خود از بخش پشتیبانی پیام بدهید.','To correct or delete your data, send a message to support.']];
 function showCode(b,code){b.innerHTML=`<p>${L('ثبت شد. این کد را نگه دارید؛ پیگیری فقط با همین کد ممکن است.','Done. Keep this code to follow up.')}</p><p class="code" dir="ltr">${esc(code)}</p><button type="button" class="btn" data-copy-text="${esc(code)}">${L('کپی کد','Copy code')}</button>`}

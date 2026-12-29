@@ -7,7 +7,12 @@ const cv=document.getElementById('robot');if(!cv)return;
 const frames=[],faces=[];
 function face(i){if(!faces[i]){const im=faces[i]=new Image();im.onload=()=>last='';im.src=`assets/robot/face/${String(i).padStart(2,'0')}.webp`}return faces[i]}
 function load(i){if(frames[i])return frames[i];const im=new Image();im.src=`assets/robot/${String(i).padStart(2,'0')}.webp`;frames[i]=im;return im}
-load(MID).onload=()=>{for(let d=1;d<=MID;d++){load(MID-d);load(MID+d)}};
+/* the front view first; the other angles only after the page is ready, coarse steps before fine ones */
+const rest_=()=>{const slow=navigator.connection&&(navigator.connection.saveData||/2g/.test(navigator.connection.effectiveType||''));
+  const order=[];for(const step of slow?[6]:[6,3,1])for(let i=2;i<=N-3;i+=step)if(!order.includes(i))order.push(i);
+  let n=0;const next=()=>{if(n>=order.length)return;const im=load(order[n++]);im.complete?next():(im.addEventListener('load',next),im.addEventListener('error',next))};
+  for(let k=0;k<4;k++)next()};
+load(MID);document.readyState==='complete'?rest_():addEventListener('load',rest_);
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const VS='attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';

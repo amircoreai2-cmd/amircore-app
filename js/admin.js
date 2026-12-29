@@ -45,18 +45,31 @@ const PANEL={
     const row={kind,title_fa:d.title_fa,title_en:d.title_en,body_fa:d.body_fa,body_en:d.body_en,published:!!d.published,sort:+d.sort||0};
     if(kind==='pricing'){row.price_toman=d.price_toman===''?null:+d.price_toman;row.price_usd=d.price_usd===''?null:+d.price_usd}
     if(d.noimg)row.image_url=null;
-    const file=f.file.files[0];
-    if(file){const path=`${kind}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${file.type.split('/')[1]}`;ok(await sb.storage.from('media').upload(path,file,{contentType:file.type}));row.image_url=sb.storage.from('media').getPublicUrl(path).data.publicUrl}
+    let file=f.file.files[0];
+    if(file){file=await shrink(file);const path=`${kind}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${file.type.split('/')[1]}`;ok(await sb.storage.from('media').upload(path,file,{contentType:file.type}));row.image_url=sb.storage.from('media').getPublicUrl(path).data.publicUrl}
     ok(r.id?await sb.from('content').update(row).eq('id',r.id):await sb.from('content').insert(row));closeModal();say('ذخیره شد');reload()}));
   $('[data-new]',l).onclick=()=>edit({});
   $$('[data-edit]',l).forEach(b=>b.onclick=()=>edit(rows.find(r=>r.id==b.dataset.edit)));
   $$('[data-del]',l).forEach(b=>b.onclick=run(async()=>{if(!confirm('حذف شود؟'))return;ok(await sb.from('content').delete().eq('id',+b.dataset.del));reload()}));
  },
  async orders(l){
-  const rows=ok(await sb.from('orders').select('*').order('id',{ascending:false}).limit(200));
+  const rows=ok(await sb.from('orders').select('*, order_files(id,name,size,path)').order('id',{ascending:false}).limit(200));
   l.innerHTML=rows.map(o=>`<form class="card glass form" data-id="${o.id}"><h3>${esc(o.name)} · ${esc(o.project_type)}</h3><p><a dir="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · ${METHODS[o.contact_method][0]}: <bdi>${esc(o.contact_value)}</bdi></p><p>${esc(o.description)}</p><small><bdi>${esc(o.code)}</bdi> · ${fmtDate(o.created_at)}</small>
-   <select name="status">${opts(o.status)}</select><textarea name="reply" rows="3" placeholder="پاسخ به مشتری">${esc(o.reply)}</textarea>${btn('ذخیره')}</form>`).join('')||none;
-  $$('form',l).forEach(f=>onSubmit(f,async d=>{ok(await sb.from('orders').update({status:d.status,reply:d.reply}).eq('id',+f.dataset.id));say('ذخیره شد')}));
+   <select name="status">${opts(o.status)}</select><textarea name="reply" rows="3" placeholder="پاسخ به مشتری">${esc(o.reply)}</textarea>${btn('ذخیره')}<div class="files"><b>فایل تحویلی</b>${(o.order_files||[]).map(x=>`<div class="file"><span dir="auto">${esc(x.name)}</span><small dir="ltr">${fileSize(x.size)}</small><button type="button" class="link danger" data-del="${x.id}">حذف</button></div>`).join('')}<label class="btn ghostbtn upload">+ ارسال فایل به مشتری<input type="file" hidden></label><small>حداکثر ۵۰ مگابایت</small></div></form>`).join('')||none;
+  $$('form',l).forEach(f=>{const o=rows.find(x=>x.id===+f.dataset.id);
+    onSubmit(f,async d=>{ok(await sb.from('orders').update({status:d.status,reply:d.reply}).eq('id',o.id));say('ذخیره شد')});
+    const input=$('input[type=file]',f);
+    input.onchange=run(async()=>{const file=input.files[0];if(!file)return;
+      if(file.size>52428800){input.value='';return say('حجم فایل بیشتر از ۵۰ مگابایت است')}
+      say('در حال ارسال…');
+      const ext=(file.name.match(/\.[a-z0-9]{1,8}$/i)||[''])[0].toLowerCase(),path=`${o.id}/${crypto.randomUUID()}${ext}`;
+      ok(await sb.storage.from('deliveries').upload(path,file,{contentType:file.type||'application/octet-stream'}));
+      const r=await sb.from('order_files').insert({order_id:o.id,path,name:file.name.slice(-200),size:file.size});
+      if(r.error){await sb.storage.from('deliveries').remove([path]);throw r.error}
+      say('فایل برای مشتری ارسال شد');paint()});
+    $$('[data-del]',f).forEach(b=>b.onclick=run(async()=>{if(!confirm('این فایل حذف شود؟'))return;const x=o.order_files.find(y=>y.id===+b.dataset.del);
+      ok(await sb.storage.from('deliveries').remove([x.path]));ok(await sb.from('order_files').delete().eq('id',x.id));paint()}));
+  });
  },
  async tickets(l){
   const rows=ok(await sb.from('tickets').select('*,ticket_messages(*)').order('updated_at',{ascending:false}).limit(100));
@@ -130,4 +143,12 @@ async function members(room){
    else if(a==='ban')ok(await q.update({banned:!mem.find(m=>m.user_id===u).banned}).match({room_id:room.id,user_id:u}));
    else ok(await q.delete().match({room_id:room.id,user_id:u}));
    await members(room)})));
+}
+
+async function shrink(file){
+  try{const img=await createImageBitmap(file),k=Math.min(1,1600/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,'image/webp',.82));
+    return b&&b.type==='image/webp'&&b.size<file.size?new File([b],'image.webp',{type:b.type}):file;
+  }catch(_){return file}
 }

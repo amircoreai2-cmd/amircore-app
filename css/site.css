@@ -419,3 +419,10 @@ body:not(.fa) .stage:not(.is-mobile):not(.is-phone) .headline{font-size:47px;fon
 .stage:not(.is-mobile):not(.is-phone) .glass-card{height:auto;min-height:211px;padding-bottom:84px}
 .stage:not(.is-mobile):not(.is-phone) .trackbar{top:600px}
 body:not(.fa) .card-copy{font-size:16px}
+
+.files{display:grid;gap:8px;margin:12px 0}.files>b{font-size:14px}
+.file{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.75);text-align:start}
+.file span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file small{color:var(--muted)}
+button.file:hover{background:#fff}.upload{text-align:center;cursor:pointer}
+.bot{max-height:40vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.asks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.asks button{padding:7px 13px;border-radius:18px;background:rgba(255,255,255,.75);font-size:13px}.asks button:hover{background:#fff}

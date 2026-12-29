@@ -25,7 +25,7 @@ function listen(){
 }
 function unlisten(){if(channel)sb.removeChannel(channel);channel=null;clearInterval(pollTimer)}
 
-const NOTE={msg_direct:['پیام تازه در گفتگو با مدیر','New message in manager chat'],msg_support:['پیام تازه پشتیبانی','New support message'],msg_channel:['پیام تازه در کانال','New channel message'],msg_group:['پیام تازه در گروه','New group message'],ticket_reply:['پشتیبان پاسخ داد','Support replied'],ticket_update:['وضعیت تیکت تغییر کرد','Ticket status changed'],order_update:['سفارش شما به‌روزرسانی شد','Your order was updated'],announcement:['اطلاعیه تازه','New announcement'],signup:['ثبت‌نام تازه','New signup'],order:['سفارش تازه','New order'],ticket:['تیکت پشتیبانی','Support ticket'],suggestion:['پیشنهاد پرامپت','Prompt suggestion']};
+const NOTE={msg_direct:['پیام تازه در گفتگو با مدیر','New message in manager chat'],msg_support:['پیام تازه پشتیبانی','New support message'],msg_channel:['پیام تازه در کانال','New channel message'],msg_group:['پیام تازه در گروه','New group message'],ticket_reply:['پشتیبان پاسخ داد','Support replied'],ticket_update:['وضعیت تیکت تغییر کرد','Ticket status changed'],order_update:['سفارش شما به‌روزرسانی شد','Your order was updated'],file:['فایل تحویلی شما آماده است','Your file is ready'],announcement:['اطلاعیه تازه','New announcement'],signup:['ثبت‌نام تازه','New signup'],order:['سفارش تازه','New order'],ticket:['تیکت پشتیبانی','Support ticket'],suggestion:['پیشنهاد پرامپت','Prompt suggestion']};
 const noteText=n=>(NOTE[n.kind]?L(...NOTE[n.kind]):n.kind)+(n.text?' · '+n.text:'');
 async function loadNotes(){
   if(!ME)return;
@@ -70,7 +70,7 @@ function renderAuth(mode){
       if(data?.error)throw new Error(data.error);
     }
     // the brand manager signs in with an e-mail address, everyone else with a phone number
-    const email=id.includes('@')?id:`p${id}@users.amircore.app`;
+    const email=id.includes('@')?id:`p${id}@users.amircoreai2-cmd.github.io`;
     const {error}=await sb.auth.signInWithPassword({email,password:d.password});if(error)throw error;
     await loadMe();TAB='home';SUB='';render();
     if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
@@ -107,9 +107,9 @@ async function paint(){
   else if(TAB==='explore')v.innerHTML=title(L('اکسپلور','Explore'))+`<button type="button" class="btn" data-open="suggest">${L('پیشنهاد پرامپت','Suggest a prompt')}</button>`+grid('prompt');
   else if(TAB==='order'||TAB==='my'){
     v.innerHTML=title(L('سفارش‌ها','Orders'))+`<button type="button" class="btn" data-open="order">${L('ثبت سفارش تازه','New order')}</button> <div class="list"></div>`;
-    const [o,t]=await Promise.all([sb.from('orders').select('*').eq('user_id',ME.id).order('id',{ascending:false}),sb.from('tickets').select('code,status,created_at').eq('user_id',ME.id).order('id',{ascending:false})]);
+    const [o,t]=await Promise.all([sb.from('orders').select('*, order_files(id,name,size)').eq('user_id',ME.id).order('id',{ascending:false}),sb.from('tickets').select('code,status,created_at').eq('user_id',ME.id).order('id',{ascending:false})]);
     const l=$('.list',v);if(!l)return;
-    l.innerHTML=((o.data||[]).map(o=>`<article class="card glass"><h3>${esc(o.project_type)}</h3>${stepper(o.status)}<p>${esc(o.description)}</p>${o.reply?`<div class="bubble"><em>AmirCore</em>${esc(o.reply)}</div>`:''}<small>${fmtDate(o.created_at)}</small></article>`).join('')||`<p class="empty">${L('هنوز سفارشی ندارید. وضعیت سفارش‌هایی که از اینجا ثبت کنید همین‌جا دیده می‌شود.','No orders yet. Orders you place here show their status on this page.')}</p>`)
+    l.innerHTML=((o.data||[]).map(o=>`<article class="card glass"><h3>${esc(o.project_type)}</h3>${stepper(o.status)}<p>${esc(o.description)}</p>${o.reply?`<div class="bubble"><em>AmirCore</em>${esc(o.reply)}</div>`:''}${fileList(o.code,o.order_files)}<small>${fmtDate(o.created_at)} · <bdi>${esc(o.code)}</bdi></small></article>`).join('')||`<p class="empty">${L('هنوز سفارشی ندارید. وضعیت سفارش‌هایی که از اینجا ثبت کنید همین‌جا دیده می‌شود.','No orders yet. Orders you place here show their status on this page.')}</p>`)
       +((t.data||[]).length?`<h3>${L('درخواست‌های پشتیبانی','Support requests')}</h3>`+t.data.map(x=>`<button type="button" class="row glass" data-open="track" data-type="${esc(x.code)}">${icon('support')}<span>${fmtDate(x.created_at)}</span><small class="status s-${x.status}">${stName(x.status)}</small></button>`).join(''):'');
   }
   else if(TAB==='messages')paintMessages(v);
