@@ -426,3 +426,26 @@ body:not(.fa) .card-copy{font-size:16px}
 button.file:hover{background:#fff}.upload{text-align:center;cursor:pointer}
 .bot{max-height:40vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .asks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.asks button{padding:7px 13px;border-radius:18px;background:rgba(255,255,255,.75);font-size:13px}.asks button:hover{background:#fff}
+
+/* clickable links */
+.lnk{color:#0b5fd0;text-decoration:underline;overflow-wrap:anywhere;word-break:break-word;unicode-bidi:isolate}
+/* floating entry button */
+.fab{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));z-index:45;width:60px;height:60px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(135deg,#e0334c,#7a22d6 55%,#1a63dc);box-shadow:0 10px 26px rgba(90,43,208,.38),0 0 0 4px rgba(255,255,255,.55);animation:float 3.200s ease-in-out infinite;cursor:pointer}
+.fab svg{width:36px;height:36px}
+.fab:after{content:"";position:absolute;inset:-4px;border-radius:23px;border:2px solid #7a22d6;animation:ping 2.600s ease-out infinite;pointer-events:none}
+.fab span{position:absolute;left:calc(100% + 12px);white-space:nowrap;padding:7px 12px;border-radius:14px;background:var(--ink);color:#fff;font-size:12px;opacity:0;pointer-events:none;transition:opacity .25s}
+.fab:hover span,.fab:focus-visible span{opacity:1}
+body.in-app .fab{display:none}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes ping{0%{opacity:.7;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.28)}}
+@media (prefers-reduced-motion:reduce){.fab,.fab:after{animation:none}}
+.welcome{display:grid;gap:12px;text-align:center}
+.welcome img{width:100%;height:auto;max-height:52vh;object-fit:contain;border-radius:18px}
+.welcome .msg{white-space:pre-wrap}
+.welcome .btn{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.welcome .btn .ic{width:20px;height:20px}
+/* keep the floating button clear of the Instagram icon */
+.stage:not(.is-phone) .socials{left:calc(var(--fx) + 108px)}
+.stage.is-mobile .socials{left:96px}
+@media (max-width:520px){.fab{width:52px;height:52px;border-radius:17px}.fab svg{width:31px;height:31px}}
+.stage.is-phone .socials{justify-content:center}

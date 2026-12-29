@@ -6,6 +6,12 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 let LANG=store.get('lang')==='en'?'en':'fa';
 const L=(fa,en)=>LANG==='fa'?fa:en;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* plain text -> safe HTML with clickable links (only http, https and www addresses) */
+const linkify=s=>String(s??'').split(/((?:https?:\/\/|www\.)[^\s<>"']+)/i).map((p,i)=>{
+  if(!(i%2))return esc(p);
+  const tail=p.match(/[.,;:!?)\]}،؛؟»]*$/)[0],u=p.slice(0,p.length-tail.length),href=/^www\./i.test(u)?'https://'+u:u;
+  const own=href.startsWith(location.origin+location.pathname+'#');
+  return `<a class="lnk" dir="ltr" href="${esc(href)}"${own?'':' target="_blank" rel="noopener noreferrer"'}>${esc(u)}</a>`+esc(tail)}).join('');
 const fmtDate=d=>new Date(d).toLocaleString(LANG==='fa'?'fa-IR':'en-US',{dateStyle:'medium',timeStyle:'short'});
 const num=n=>Number(n).toLocaleString(LANG==='fa'?'fa-IR':'en-US');
 const toEnDigits=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();

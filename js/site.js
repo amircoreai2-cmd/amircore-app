@@ -4,6 +4,7 @@ const visitor=store.get('visitor')||(crypto.randomUUID?crypto.randomUUID():'1000
 store.set('visitor',visitor);
 const mine=JSON.parse(store.get('reactions')||'{}');
 
+function cachedContent(){try{const c=JSON.parse(store.get('cache')||'null');if(c){ITEMS=c.i;SETTINGS=c.s;COUNTS=c.c;renderSite()}}catch(e){}}
 async function loadContent(){
   const [a,b,c]=await Promise.all([
     sb.from('content').select('*').eq('published',true).order('sort').order('id',{ascending:false}),
@@ -13,7 +14,8 @@ async function loadContent(){
   if(b.data)SETTINGS=Object.fromEntries(b.data.map(r=>[r.key,r.value]));
   if(c.data)COUNTS=Object.fromEntries(c.data.map(r=>[r.item_id,r]));
   if(a.error)say(errText(a.error));
-  renderSite();
+  else if(b.data)store.set('cache',JSON.stringify({i:ITEMS,s:SETTINGS,c:COUNTS}));
+  renderSite();window.showWelcome&&window.showWelcome();
 }
 const tx=(i,f)=>i[f+'_'+LANG]||i[f+'_fa']||i[f+'_en']||'';
 const pic=i=>i.image_url?`<img src="${esc(i.image_url)}" alt="${esc(tx(i,'title'))}" loading="lazy">`:'';
@@ -24,7 +26,7 @@ const CARD={
    return `<article class="card glass price"><h3>${esc(tx(i,'title'))}</h3><p>${esc(tx(i,'body'))}</p><div class="amount">${p||`<strong>${L('تماس بگیرید','Contact us')}</strong>`}</div><button class="btn" type="button" data-open="order" data-type="${esc(tx(i,'title'))}">${L('ثبت سفارش','Order')}</button></article>`},
  portfolio:i=>`<article class="card glass">${pic(i)}<h3>${esc(tx(i,'title'))}</h3><p>${esc(tx(i,'body'))}</p><div class="reacts">${reactBtn(i,1,'up')}${reactBtn(i,-1,'up')}</div></article>`,
  prompt:i=>`<article class="card glass">${pic(i)}<h3>${esc(tx(i,'title'))}</h3><p class="prompt" dir="auto">${esc(tx(i,'body'))}</p><div class="reacts"><button type="button" class="btn ghostbtn" data-copy="${i.id}">${L('کپی پرامپت','Copy prompt')}</button>${reactBtn(i,1,'heart')}</div></article>`,
- announcement:i=>`<article class="card glass">${pic(i)}<small>${fmtDate(i.created_at)}</small><h3>${esc(tx(i,'title'))}</h3><p>${esc(tx(i,'body'))}</p></article>`
+ announcement:i=>`<article class="card glass">${pic(i)}<small>${fmtDate(i.created_at)}</small><h3>${esc(tx(i,'title'))}</h3><p>${linkify(tx(i,'body'))}</p></article>`
 };
 const EMPTY={portfolio:['نمونه‌کارها به‌زودی اینجا قرار می‌گیرند.','Work samples are coming soon.']};
 function cards(kind){const l=ITEMS.filter(i=>i.kind===kind);if(kind==='announcement')l.sort((a,b)=>b.id-a.id);
@@ -58,8 +60,8 @@ const OPEN={
    const run=async c=>{const r=await rpc('track',{p_code:c});
      if(!r){out.innerHTML=`<p class="empty">${L('کدی با این مشخصات پیدا نشد.','No match for this code.')}</p>`;return}
      out.innerHTML=(r.type==='order'?stepper(r.status):`<p class="status s-${r.status}">${stName(r.status)}</p>`)+(r.type==='order'
-       ?`<p><b>${esc(r.project_type)}</b> · ${fmtDate(r.created_at)}</p>${r.reply?`<div class="bubble">${esc(r.reply)}</div>`:''}${fileList(r.code,r.files)}`
-       :`<div class="thread">${(r.messages||[]).map(m=>`<div class="bubble ${m.from_admin?'':'me'}">${esc(m.body)}<time>${fmtDate(m.created_at)}</time></div>`).join('')}</div>${['cancelled','closed'].includes(r.status)?'':`<form class="form reply">${area('message',L('پیام بعدی','Follow-up message'))}${btn(L('ارسال','Send'))}</form>`}`);
+       ?`<p><b>${esc(r.project_type)}</b> · ${fmtDate(r.created_at)}</p>${r.reply?`<div class="bubble">${linkify(r.reply)}</div>`:''}${fileList(r.code,r.files)}`
+       :`<div class="thread">${(r.messages||[]).map(m=>`<div class="bubble ${m.from_admin?'':'me'}">${linkify(m.body)}<time>${fmtDate(m.created_at)}</time></div>`).join('')}</div>${['cancelled','closed'].includes(r.status)?'':`<form class="form reply">${area('message',L('پیام بعدی','Follow-up message'))}${btn(L('ارسال','Send'))}</form>`}`);
      const f=$('form.reply',out);if(f)onSubmit(f,async d=>{await rpc('reply_ticket',{p_code:r.code,p_message:d.message});say(L('ارسال شد','Sent'));await run(r.code)})};
    onSubmit($('form',b),d=>run(d.code));if(code)run(code).catch(e=>say(errText(e)))})},
  suggest(){modal(L('پیشنهاد پرامپت','Suggest a prompt'),`<form class="form">${field('name',L('نام شما','Your name'))}${area('prompt',L('متن پرامپت','Prompt text'),'minlength="10" maxlength="4000" dir="auto"')}${btn(L('ارسال پیشنهاد','Send'))}</form>`,b=>onSubmit($('form',b),async d=>{
@@ -142,7 +144,7 @@ function layout(){
 layout();addEventListener('resize',layout,{passive:true});
 $('#langBtn').addEventListener('click',()=>{LANG=LANG==='fa'?'en':'fa';store.set('lang',LANG);closeModal();applyLang();window.appRefresh&&window.appRefresh()});
 function updateTrack(){$('#trackName').textContent=TRACKS[track]}
-applyLang();loadContent();
+applyLang();cachedContent();loadContent();
 
 
 /* template avatars come from a remote host; show a drawn icon if it cannot be reached */

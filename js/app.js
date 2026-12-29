@@ -109,7 +109,7 @@ async function paint(){
     v.innerHTML=title(L('سفارش‌ها','Orders'))+`<button type="button" class="btn" data-open="order">${L('ثبت سفارش تازه','New order')}</button> <div class="list"></div>`;
     const [o,t]=await Promise.all([sb.from('orders').select('*, order_files(id,name,size)').eq('user_id',ME.id).order('id',{ascending:false}),sb.from('tickets').select('code,status,created_at').eq('user_id',ME.id).order('id',{ascending:false})]);
     const l=$('.list',v);if(!l)return;
-    l.innerHTML=((o.data||[]).map(o=>`<article class="card glass"><h3>${esc(o.project_type)}</h3>${stepper(o.status)}<p>${esc(o.description)}</p>${o.reply?`<div class="bubble"><em>AmirCore</em>${esc(o.reply)}</div>`:''}${fileList(o.code,o.order_files)}<small>${fmtDate(o.created_at)} · <bdi>${esc(o.code)}</bdi></small></article>`).join('')||`<p class="empty">${L('هنوز سفارشی ندارید. وضعیت سفارش‌هایی که از اینجا ثبت کنید همین‌جا دیده می‌شود.','No orders yet. Orders you place here show their status on this page.')}</p>`)
+    l.innerHTML=((o.data||[]).map(o=>`<article class="card glass"><h3>${esc(o.project_type)}</h3>${stepper(o.status)}<p>${linkify(o.description)}</p>${o.reply?`<div class="bubble"><em>AmirCore</em>${linkify(o.reply)}</div>`:''}${fileList(o.code,o.order_files)}<small>${fmtDate(o.created_at)} · <bdi>${esc(o.code)}</bdi></small></article>`).join('')||`<p class="empty">${L('هنوز سفارشی ندارید. وضعیت سفارش‌هایی که از اینجا ثبت کنید همین‌جا دیده می‌شود.','No orders yet. Orders you place here show their status on this page.')}</p>`)
       +((t.data||[]).length?`<h3>${L('درخواست‌های پشتیبانی','Support requests')}</h3>`+t.data.map(x=>`<button type="button" class="row glass" data-open="track" data-type="${esc(x.code)}">${icon('support')}<span>${fmtDate(x.created_at)}</span><small class="status s-${x.status}">${stName(x.status)}</small></button>`).join(''):'');
   }
   else if(TAB==='messages')paintMessages(v);
@@ -171,7 +171,7 @@ async function refreshChat(){
   const sig=(list.at(-1)?.id||0)+':'+list.length+':'+seenAt;
   if(sig===c.last)return;c.last=sig;
   c.el.innerHTML=list.map(x=>{const me=x.sender===ME.id,read=me&&seenAt&&new Date(seenAt)>=new Date(x.created_at);
-    return `<div class="bubble ${me?'me':''}" dir="auto">${!me&&c.room.kind==='group'?`<em>${esc(c.names[x.sender]||'AmirCore')}</em>`:''}${esc(x.body)}<time>${fmtDate(x.created_at)}${me?(read?' ✓✓':' ✓'):''}</time></div>`}).join('')||`<p class="empty">${L('اولین پیام را بفرستید.','Send the first message.')}</p>`;
+    return `<div class="bubble ${me?'me':''}" dir="auto">${!me&&c.room.kind==='group'?`<em>${esc(c.names[x.sender]||'AmirCore')}</em>`:''}${linkify(x.body)}<time>${fmtDate(x.created_at)}${me?(read?' ✓✓':' ✓'):''}</time></div>`}).join('')||`<p class="empty">${L('اولین پیام را بفرستید.','Send the first message.')}</p>`;
   c.el.scrollTop=c.el.scrollHeight;
   rpc('mark_read',{p_room:c.id}).catch(()=>{});
 }

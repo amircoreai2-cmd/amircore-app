@@ -1,5 +1,5 @@
 /* speeds up repeat visits: pictures and fonts come from the device; pages and code are fetched fresh, with the copy as fallback */
-const V='amircore-v4';
+const V='amircore-v5';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

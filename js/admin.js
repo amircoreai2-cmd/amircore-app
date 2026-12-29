@@ -54,7 +54,7 @@ const PANEL={
  },
  async orders(l){
   const rows=ok(await sb.from('orders').select('*, order_files(id,name,size,path)').order('id',{ascending:false}).limit(200));
-  l.innerHTML=rows.map(o=>`<form class="card glass form" data-id="${o.id}"><h3>${esc(o.name)} · ${esc(o.project_type)}</h3><p><a dir="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · ${METHODS[o.contact_method][0]}: <bdi>${esc(o.contact_value)}</bdi></p><p>${esc(o.description)}</p><small><bdi>${esc(o.code)}</bdi> · ${fmtDate(o.created_at)}</small>
+  l.innerHTML=rows.map(o=>`<form class="card glass form" data-id="${o.id}"><h3>${esc(o.name)} · ${esc(o.project_type)}</h3><p><a dir="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · ${METHODS[o.contact_method][0]}: <bdi>${esc(o.contact_value)}</bdi></p><p>${linkify(o.description)}</p><small><bdi>${esc(o.code)}</bdi> · ${fmtDate(o.created_at)}</small>
    <select name="status">${opts(o.status)}</select><textarea name="reply" rows="3" placeholder="پاسخ به مشتری">${esc(o.reply)}</textarea>${btn('ذخیره')}<div class="files"><b>فایل تحویلی</b>${(o.order_files||[]).map(x=>`<div class="file"><span dir="auto">${esc(x.name)}</span><small dir="ltr">${fileSize(x.size)}</small><button type="button" class="link danger" data-del="${x.id}">حذف</button></div>`).join('')}<label class="btn ghostbtn upload">+ ارسال فایل به مشتری<input type="file" hidden></label><small>حداکثر ۵۰ مگابایت</small></div></form>`).join('')||none;
   $$('form',l).forEach(f=>{const o=rows.find(x=>x.id===+f.dataset.id);
     onSubmit(f,async d=>{ok(await sb.from('orders').update({status:d.status,reply:d.reply}).eq('id',o.id));say('ذخیره شد')});
@@ -74,7 +74,7 @@ const PANEL={
  async tickets(l){
   const rows=ok(await sb.from('tickets').select('*,ticket_messages(*)').order('updated_at',{ascending:false}).limit(100));
   l.innerHTML=rows.map(t=>`<form class="card glass form" data-id="${t.id}"><h3>${esc(t.name)} · <bdi>${esc(t.phone)}</bdi></h3><small><bdi>${esc(t.code)}</bdi></small>
-   <div class="thread">${t.ticket_messages.sort((a,b)=>a.id-b.id).map(m=>`<div class="bubble ${m.from_admin?'me':''}">${esc(m.body)}<time>${fmtDate(m.created_at)}</time></div>`).join('')}</div>
+   <div class="thread">${t.ticket_messages.sort((a,b)=>a.id-b.id).map(m=>`<div class="bubble ${m.from_admin?'me':''}">${linkify(m.body)}<time>${fmtDate(m.created_at)}</time></div>`).join('')}</div>
    <textarea name="body" rows="3" placeholder="پاسخ شما"></textarea><select name="status">${opts(t.status)}</select>${btn('ثبت')}</form>`).join('')||none;
   $$('form',l).forEach(f=>onSubmit(f,async d=>{const id=+f.dataset.id,old=rows.find(t=>t.id===id).status;
    if(d.body)ok(await sb.from('ticket_messages').insert({ticket_id:id,from_admin:true,body:d.body}));
@@ -109,7 +109,7 @@ const PANEL={
  },
  async suggestions(l){
   const rows=ok(await sb.from('suggestions').select('*').order('id',{ascending:false}).limit(200));
-  l.innerHTML=rows.map(s=>`<article class="card glass"><h3>${esc(s.name)}</h3><p dir="auto">${esc(s.prompt)}</p><small>${{new:'تازه',published:'منتشر شده',rejected:'رد شده'}[s.status]}</small>${s.status==='new'?`<div><button type="button" class="btn" data-id="${s.id}" data-a="published">انتشار</button> <button type="button" class="link danger" data-id="${s.id}" data-a="rejected">رد</button></div>`:''}</article>`).join('')||none;
+  l.innerHTML=rows.map(s=>`<article class="card glass"><h3>${esc(s.name)}</h3><p dir="auto">${linkify(s.prompt)}</p><small>${{new:'تازه',published:'منتشر شده',rejected:'رد شده'}[s.status]}</small>${s.status==='new'?`<div><button type="button" class="btn" data-id="${s.id}" data-a="published">انتشار</button> <button type="button" class="link danger" data-id="${s.id}" data-a="rejected">رد</button></div>`:''}</article>`).join('')||none;
   $$('[data-a]',l).forEach(b=>b.onclick=run(async()=>{const s=rows.find(x=>x.id==b.dataset.id);b.disabled=true;
    if(b.dataset.a==='published')ok(await sb.from('content').insert({kind:'prompt',title_fa:'پیشنهاد '+s.name,title_en:'Suggested by '+s.name,body_fa:s.prompt,body_en:s.prompt}));
    ok(await sb.from('suggestions').update({status:b.dataset.a}).eq('id',s.id));reload()}));
@@ -129,8 +129,20 @@ const PANEL={
  },
  async settings(l){
   const s=Object.fromEntries(ok(await sb.from('settings').select('*')).map(r=>[r.key,r.value]));
-  l.innerHTML=`<form class="card glass form">${[['instagram','آیدی اینستاگرام (بدون @)']].map(x=>`<label><span>${x[1]}</span><input name="${x[0]}" dir="ltr" value="${esc(s[x[0]])}"></label>`).join('')}<label><span>درباره ما (فارسی)</span><textarea name="about_fa" rows="6">${esc(s.about_fa)}</textarea></label><label><span>درباره ما (انگلیسی)</span><textarea name="about_en" rows="6" dir="ltr">${esc(s.about_en)}</textarea></label>${btn('ذخیره')}</form>`;
-  onSubmit($('form',l),async d=>{ok(await sb.from('settings').upsert(Object.entries(d).map(([key,value])=>({key,value}))));say('ذخیره شد');loadContent()});
+  l.innerHTML=`<form class="card glass form">${[['instagram','آیدی اینستاگرام (بدون @)']].map(x=>`<label><span>${x[1]}</span><input name="${x[0]}" dir="ltr" value="${esc(s[x[0]])}"></label>`).join('')}<label><span>درباره ما (فارسی)</span><textarea name="about_fa" rows="6">${esc(s.about_fa)}</textarea></label><label><span>درباره ما (انگلیسی)</span><textarea name="about_en" rows="6" dir="ltr">${esc(s.about_en)}</textarea></label>
+  <h3>پنجره خوش‌آمد (هنگام ورود به سایت)</h3>
+  <label class="check"><input type="checkbox" name="popup_on" ${s.popup_on==='1'?'checked':''}> نمایش پوستر یا پیام من</label>
+  <label><span>عنوان</span><input name="popup_title" maxlength="80" value="${esc(s.popup_title)}"></label>
+  <label><span>متن</span><textarea name="popup_text" rows="3" maxlength="1000">${esc(s.popup_text)}</textarea></label>
+  <label><span>تصویر پوستر</span><input name="popup_file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+  ${s.popup_image?'<label class="check"><input type="checkbox" name="popup_noimg"> حذف تصویر فعلی</label>':''}
+  <label><span>لینک دکمه (اختیاری، مثلا لینک فایل)</span><input name="popup_link" dir="ltr" type="url" placeholder="https://" value="${esc(s.popup_link)}"></label>
+  <label class="check"><input type="checkbox" name="apk_on" ${s.apk_on==='0'?'':'checked'}> پیشنهاد نصب برنامه اندروید (APK)</label>${btn('ذخیره')}</form>`;
+  onSubmit($('form',l),async(d,f)=>{
+    let img=d.popup_noimg?'':s.popup_image||'',file=f.popup_file.files[0];
+    if(file){file=await shrink(file);const path=`popup/${Date.now()}.${file.type.split('/')[1]}`;ok(await sb.storage.from('media').upload(path,file,{contentType:file.type}));img=sb.storage.from('media').getPublicUrl(path).data.publicUrl}
+    const row={instagram:d.instagram,about_fa:d.about_fa,about_en:d.about_en,popup_on:d.popup_on?'1':'0',popup_title:d.popup_title,popup_text:d.popup_text,popup_image:img,popup_link:d.popup_link,apk_on:d.apk_on?'1':'0'};
+    ok(await sb.from('settings').upsert(Object.entries(row).map(([key,value])=>({key,value}))));say('ذخیره شد');await loadContent();paint()});
  }
 };
 async function members(room){
