@@ -16,12 +16,16 @@ function errText(e){const m=String(e?.message||e?.error||e||'');
   if(/exists/.test(m))return L('با این شماره قبلاً حساب ساخته شده است.','An account with this number already exists.');
   if(/Invalid login/.test(m))return L('شماره یا رمز درست نیست.','Wrong number or password.');
   if(/password/.test(m))return L('رمز باید حداقل ۸ نویسه باشد.','Password needs at least 8 characters.');
+  if(/suspended|User is banned|user_banned/.test(m))return L('این حساب تعلیق شده است. برای پیگیری با پشتیبانی تماس بگیرید.','This account is suspended. Please contact support.');
   if(/banned/.test(m))return L('دسترسی شما به این گفتگو بسته شده است.','You were removed from this chat.');
   if(/invalid/.test(m))return L('اطلاعات را کامل و درست وارد کنید.','Please check the details you entered.');
   return L('ارتباط برقرار نشد؛ دوباره تلاش کنید.','Something went wrong. Please try again.')}
 async function rpc(name,args){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
 async function copyText(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}say(L('کپی شد','Copied'))}
-const STATUS={open:['ثبت شده، در انتظار بررسی','Received'],progress:['در حال انجام','In progress'],answered:['پاسخ داده شد','Answered'],cancelled:['لغو شده','Cancelled'],closed:['مختومه','Closed']};
+const STATUS={open:['ثبت شد','Received'],review:['در حال بررسی','Under review'],progress:['در حال انجام','In progress'],answered:['پاسخ داده شد','Answered'],cancelled:['لغو شد','Cancelled'],closed:['تحویل و مختومه','Completed']};
+const STEPS=['open','review','progress','closed'];
+const stepper=s=>{if(s==='cancelled')return `<p class="status s-cancelled">${stName(s)}</p>`;const at=s==='answered'?1:STEPS.indexOf(s);
+  return `<ol class="stepper">${STEPS.map((k,i)=>`<li class="${i<at||s==='closed'?'done':i===at?'now':''}"${i===at?' aria-current="step"':''}>${stName(k)}</li>`).join('')}</ol>`};
 const stName=s=>STATUS[s]?L(...STATUS[s]):s;
 const METHODS={phone:['تماس تلفنی','Phone'],telegram:['تلگرام','Telegram'],instagram:['اینستاگرام','Instagram'],eitaa:['ایتا','Eitaa']};
 const ICON={

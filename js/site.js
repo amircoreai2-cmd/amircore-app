@@ -32,10 +32,11 @@ function cards(kind){const l=ITEMS.filter(i=>i.kind===kind);if(kind==='announcem
 function renderSite(){
   $$('[data-list]').forEach(e=>e.innerHTML=cards(e.dataset.list));
   $('#aboutText').textContent=SETTINGS['about_'+LANG]||'';
-  const urls={instagram:'https://instagram.com/',telegram:'https://t.me/',eitaa:'https://eitaa.com/'};
+  const urls={instagram:'https://instagram.com/'};
   $$('[data-social]').forEach(a=>{const v=(SETTINGS[a.dataset.social]||'').trim();a.dataset.href=v?(/^https:\/\//.test(v)?v:urls[a.dataset.social]+v.replace(/^@/,'')):''});
 }
 function applyLang(){
+  document.title=LANG==='fa'?'AmirCore.AI | وب، محتوا و اتوماسیون با هوش مصنوعی':'AmirCore.AI | Web, content and automation with AI';
   document.documentElement.lang=LANG;document.body.classList.toggle('fa',LANG==='fa');
   $$('[data-fa]').forEach(e=>e.textContent=e.dataset[LANG]);
   $$('[data-rtl]').forEach(e=>e.dir=LANG==='fa'?'rtl':'ltr');
@@ -55,15 +56,30 @@ const OPEN={
    const out=$('.result',b);
    const run=async c=>{const r=await rpc('track',{p_code:c});
      if(!r){out.innerHTML=`<p class="empty">${L('کدی با این مشخصات پیدا نشد.','No match for this code.')}</p>`;return}
-     out.innerHTML=`<p class="status s-${r.status}">${stName(r.status)}</p>`+(r.type==='order'
+     out.innerHTML=(r.type==='order'?stepper(r.status):`<p class="status s-${r.status}">${stName(r.status)}</p>`)+(r.type==='order'
        ?`<p><b>${esc(r.project_type)}</b> · ${fmtDate(r.created_at)}</p>${r.reply?`<div class="bubble">${esc(r.reply)}</div>`:''}`
        :`<div class="thread">${(r.messages||[]).map(m=>`<div class="bubble ${m.from_admin?'':'me'}">${esc(m.body)}<time>${fmtDate(m.created_at)}</time></div>`).join('')}</div>${['cancelled','closed'].includes(r.status)?'':`<form class="form reply">${area('message',L('پیام بعدی','Follow-up message'))}${btn(L('ارسال','Send'))}</form>`}`);
      const f=$('form.reply',out);if(f)onSubmit(f,async d=>{await rpc('reply_ticket',{p_code:r.code,p_message:d.message});say(L('ارسال شد','Sent'));await run(r.code)})};
    onSubmit($('form',b),d=>run(d.code));if(code)run(code).catch(e=>say(errText(e)))})},
  suggest(){modal(L('پیشنهاد پرامپت','Suggest a prompt'),`<form class="form">${field('name',L('نام شما','Your name'))}${area('prompt',L('متن پرامپت','Prompt text'),'minlength="10" maxlength="4000" dir="auto"')}${btn(L('ارسال پیشنهاد','Send'))}</form>`,b=>onSubmit($('form',b),async d=>{
    await rpc('submit_suggestion',{p_name:d.name,p_prompt:d.prompt});closeModal();say(L('پیشنهاد شما رسید. سپاس!','Thanks, we received it!'))}))},
- app(){location.hash='app'}
+ app(){location.hash='app'},
+ explore(){$('#explore').scrollIntoView({behavior:'smooth'})},
+ assistant(){say(L('دستیار هوش مصنوعی به‌زودی فعال می‌شود.','The AI assistant is coming soon.'))},
+ terms(){legal(L('شرایط استفاده','Terms of use'),TERMS)},
+ privacy(){legal(L('حریم خصوصی','Privacy policy'),PRIVACY)}
 };
+const legal=(t,list)=>modal(t,`<div class="legal">${list.map(x=>`<h4>${L(x[0],x[1])}</h4><p>${L(x[2],x[3])}</p>`).join('')}</div>`);
+const TERMS=[
+ ['پذیرش شرایط','Acceptance','استفاده از وب‌سایت و اپلیکیشن AmirCore.AI به معنای پذیرش این شرایط است.','By using the AmirCore.AI website and app you accept these terms.'],
+ ['سفارش‌ها','Orders','ثبت سفارش یک درخواست بررسی است و قرارداد قطعی نیست. دامنه کار، هزینه و زمان تحویل پیش از شروع با شما توافق می‌شود.','Submitting an order is a request for review, not a binding contract. Scope, price and delivery time are agreed with you before work starts.'],
+ ['حساب کاربری','Accounts','مسئولیت نگهداری از رمز عبور با شماست. حسابی که برای مزاحمت، تقلب یا نقض قانون استفاده شود ممکن است تعلیق شود.','You are responsible for your password. Accounts used for abuse, fraud or unlawful activity may be suspended.'],
+ ['محتوا و مالکیت','Content and ownership','محتوای این سامانه متعلق به AmirCore.AI است. پرامپت‌هایی که پیشنهاد می‌دهید ممکن است پس از بررسی با نام شما منتشر شود.','Content here belongs to AmirCore.AI. Prompts you suggest may be published with your name after review.']];
+const PRIVACY=[
+ ['اطلاعاتی که می‌گیریم','What we collect','نام، شماره تلفن، ایمیل (اختیاری)، متن سفارش‌ها و پیام‌ها. برای پسندها یک شناسه تصادفی در مرورگر شما ذخیره می‌شود.','Name, phone number, email (optional), and the text of your orders and messages. A random ID in your browser is used for likes.'],
+ ['کاربرد اطلاعات','How we use it','فقط برای رسیدگی به سفارش، پشتیبانی و ارتباط با شما. اطلاعات شما فروخته نمی‌شود.','Only to handle orders, give support and contact you. We do not sell your data.'],
+ ['محل نگهداری','Where it is stored','داده‌ها روی زیرساخت ابری Supabase در خارج از ایران نگهداری می‌شود. رمز عبور به‌صورت رمزنگاری‌شده (هش) ذخیره می‌شود. مدیر سامانه به سفارش‌ها و پیام‌ها دسترسی دارد.','Data is stored on Supabase cloud servers outside Iran. Passwords are stored hashed. The platform manager can read orders and messages.'],
+ ['حذف اطلاعات','Deletion','برای اصلاح یا حذف اطلاعات خود از بخش پشتیبانی پیام بدهید.','To correct or delete your data, send a message to support.']];
 function showCode(b,code){b.innerHTML=`<p>${L('ثبت شد. این کد را نگه دارید؛ پیگیری فقط با همین کد ممکن است.','Done. Keep this code to follow up.')}</p><p class="code" dir="ltr">${esc(code)}</p><button type="button" class="btn" data-copy-text="${esc(code)}">${L('کپی کد','Copy code')}</button>`}
 
 document.addEventListener('click',async e=>{
@@ -96,32 +112,6 @@ const firstGesture=e=>{if(e.target.closest?.('[data-music]'))return;['pointerdow
 if(wantMusic)playMusic();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-music]');if(b)b.dataset.music==='next'?nextTrack():toggleMusic()});
 
-/* robot: frames scrubbed by the pointer; dark twin revealed by a spotlight */
-const loadFrames=dir=>Array.from({length:73},(_,i)=>{const im=new Image();im.src=`assets/${dir}/${String(i+1).padStart(3,'0')}.webp`;return im});
-function draw(c,im){if(im.complete&&im.naturalWidth){c.getContext('2d').drawImage(im,0,0,c.width,c.height);return true}return false}
-const turn=loadFrames('turn');let tilt=null;
-const robot=$('#robot'),dark=$('#robotDark'),frame=$('.frame');
-let aim=.5,pos=.5,shown=-1;
-addEventListener('pointermove',e=>{
-  aim=Math.min(1,Math.max(0,e.clientX/innerWidth));
-  const r=frame.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
-  const over=x>=0&&x<=100&&y>=0&&y<=100;frame.classList.toggle('spot',over);
-  if(over){frame.style.setProperty('--x',x+'%');frame.style.setProperty('--y',y+'%')}
-},{passive:true});
-let tiltShown=-1,tiltPos=0;
-(function loop(t){
-  pos+=(aim-pos)*.09;const i=Math.round(pos*72);
-  if(i!==shown&&draw(robot,turn[i])){draw(dark,turn[i]);shown=i}
-  const about=$('#about').getBoundingClientRect();
-  if(about.top<innerHeight*1.5&&about.bottom>0){
-    tilt=tilt||loadFrames('tilt');
-    const p=Math.min(1,Math.max(0,(innerHeight-about.top)/(innerHeight+about.height*.4)));
-    tiltPos+=(p-tiltPos)*.09;const k=Math.round(tiltPos*72);
-    if(k!==tiltShown&&draw($('#tilt'),tilt[k]))tiltShown=k;
-  }
-  requestAnimationFrame(loop);
-})();
-
 /* header + first screen layout (template scaling) */
 const stage=$('#stage'),burger=$('.menu'),panel=$('.menu-panel');
 const setMenu=o=>{stage.classList.toggle('menu-open',o);burger.setAttribute('aria-expanded',o);panel.setAttribute('aria-hidden',!o)};
@@ -144,3 +134,13 @@ layout();addEventListener('resize',layout,{passive:true});
 $('#langBtn').addEventListener('click',()=>{LANG=LANG==='fa'?'en':'fa';store.set('lang',LANG);closeModal();applyLang();window.appRefresh&&window.appRefresh()});
 function updateTrack(){$('#trackName').textContent=TRACKS[track]}
 applyLang();loadContent();
+
+
+/* template avatars come from a remote host; show a drawn icon if it cannot be reached */
+$$('.face img').forEach(im=>{const fail=()=>{im.parentNode.innerHTML=icon(im.parentNode.dataset.icon)};im.complete&&!im.naturalWidth?fail():im.addEventListener('error',fail)});
+$$('footer a[href^="#"]:not([data-social])').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();$(a.getAttribute('href')).scrollIntoView({behavior:'smooth'})}));
+
+/* reveal on scroll */
+const seeing=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');seeing.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px'});
+function watch(){$$('.reveal:not(.in),.grid[data-list]>.card:not(.in)').forEach((e,i)=>{e.classList.add('reveal');e.style.transitionDelay=(i%4)*70+'ms';seeing.observe(e)})}
+watch();new MutationObserver(watch).observe($('.content'),{childList:true,subtree:true});

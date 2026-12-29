@@ -1,12 +1,13 @@
 /* application: login, home, orders, explore, messages, notifications */
 window.ME=null;
 const root=$('#app');
-let TAB='home',SUB='',chat=null,NOTES=[],channel=null,pollTimer=null;
+let TAB='home',SUB='',chat=null,back=null,NOTES=[],channel=null,pollTimer=null;
 
 async function loadMe(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){window.ME=null;return}
   const [p,a]=await Promise.all([sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle(),sb.from('admins').select('user_id').eq('user_id',session.user.id).maybeSingle()]);
+  if(p.data?.suspended){window.ME=null;await sb.auth.signOut();say(errText('suspended'));return}
   if(!p.data&&!a.data){window.ME=null;if(!p.error&&!a.error)await sb.auth.signOut();return}
   window.ME={id:session.user.id,profile:p.data,admin:!!a.data};
   listen();await loadNotes();
@@ -46,7 +47,7 @@ async function render(){
   root.dir=LANG==='fa'?'rtl':'ltr';chat=null;
   if(!ME)return renderAuth('login');
   const code=store.get('join');
-  if(code&&!ME.admin){store.set('join','');try{const id=await rpc('join_room',{p_code:code});TAB='messages';SUB='rooms';shell();return openChat(id)}catch(e){say(errText(e))}}
+  if(code&&!ME.admin){store.set('join','');try{const id=await rpc('join_room',{p_code:code});TAB='messages';SUB='';shell();back=()=>paint();return openChat(id)}catch(e){say(errText(e))}}
   shell();paint();
 }
 window.appRefresh=()=>{if(!root.hidden&&!chat&&ME&&TAB!=='admin'&&!(TAB==='order'))paint()};
@@ -71,14 +72,14 @@ function renderAuth(mode){
     // the brand manager signs in with an e-mail address, everyone else with a phone number
     const email=id.includes('@')?id:`p${id}@users.amircore.app`;
     const {error}=await sb.auth.signInWithPassword({email,password:d.password});if(error)throw error;
-    await loadMe();TAB=ME?.admin?'admin':'home';render();
+    await loadMe();TAB='home';SUB='';render();
     if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
   });
 }
 
 const TABS=[['news','bell','اطلاعیه‌ها','News'],['order','order','سفارش','Order'],['home','home','خانه','Home'],['messages','chat','مدیر و پیام‌ها','Messages'],['explore','explore','اکسپلور','Explore']];
 function shell(){
-  const tabs=ME.admin?[['home','home','خانه','Home'],['admin','grid','مدیریت','Admin'],['explore','explore','اکسپلور','Explore']]:TABS;
+  const tabs=ME.admin?[['admin:users','user','کاربران','Users'],['admin:chats','chat','گفتگوها','Chats'],['home','home','پیشخوان','Dashboard'],['admin:orders','order','سفارش‌ها','Orders'],['admin','grid','مدیریت','Manage']]:TABS;
   root.innerHTML=`<header class="appbar"><a href="#" class="round" aria-label="${L('بازگشت به سایت','Back to site')}">${icon('close')}</a><b><img src="assets/logo.png" alt=""> AmirCore.AI</b>
     <button type="button" class="round" data-go="notes" aria-label="${L('اعلان‌ها','Notifications')}">${icon('bell')}<i class="badge" hidden></i></button><button type="button" class="round" data-go="profile" aria-label="${L('پروفایل','Profile')}">${icon('user')}</button></header>
   <div class="view"></div>
@@ -86,25 +87,30 @@ function shell(){
   badge();
 }
 root.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const [tab,sub]=b.dataset.go.split(':');TAB=tab;SUB=sub||'';chat=null;paint()});
+root.addEventListener('click',e=>{if(e.target.closest('[data-back]')){chat=null;back?back():paint()}});
 const view=()=>$('.view',root);
 const title=t=>`<h2>${t}</h2>`;
 const grid=k=>`<div class="grid">${cards(k)}</div>`;
 
 async function paint(){
-  const v=view();if(!v)return;v.className='view';
-  $$('.tabs button',root).forEach(b=>b.classList.toggle('on',b.dataset.go===TAB));
+  const v=view();if(!v)return;v.className='view';delete v.dataset.name;back=null;
+  const here=ME.admin&&TAB==='admin'&&['users','chats','orders'].includes(SUB)?'admin:'+SUB:TAB;
+  $$('.tabs button',root).forEach(b=>b.classList.toggle('on',b.dataset.go===here));
   if(TAB==='home'){
     const name=ME.profile?.full_name||L('مدیر','Manager');
-    const short=[['order','order','ثبت سفارش','New order'],['my','track','سفارش‌های من','My orders'],['messages:support','support','پشتیبانی','Support'],['messages:rooms','chat','کانال‌ها','Channels'],['list:service','grid','خدمات','Services'],['list:portfolio','image','نمونه‌کار','Portfolio'],['list:pricing','tag','تعرفه‌ها','Pricing'],['explore','explore','اکسپلور','Explore']];
-    v.innerHTML=`${title(L('سلام ','Hello ')+esc(name))}<div class="shortcuts">${short.filter(s=>!ME.admin||!['order','my','messages:support','messages:rooms'].includes(s[0])).map(s=>`<button type="button" class="glass" data-go="${s[0]}">${icon(s[1])}<span>${L(s[2],s[3])}</span></button>`).join('')}</div><h3>${L('اطلاعیه‌ها','Announcements')}</h3>${grid('announcement')}`;
+    if(ME.admin){await dashboard(v);return}
+    const short=[['order','order','ثبت سفارش','New order'],['my','track','سفارش‌های من','My orders'],['messages','support','پشتیبانی','Support'],['messages','chat','کانال‌ها','Channels'],['list:service','grid','خدمات','Services'],['list:portfolio','image','نمونه‌کار','Portfolio'],['list:pricing','tag','تعرفه‌ها','Pricing'],['explore','explore','اکسپلور','Explore']];
+    v.innerHTML=`${title(L('سلام ','Hello ')+esc(name))}<div class="shortcuts">${short.map(s=>`<button type="button" class="glass" data-go="${s[0]}">${icon(s[1])}<span>${L(s[2],s[3])}</span></button>`).join('')}</div><h3>${L('اطلاعیه‌ها','Announcements')}</h3>${grid('announcement')}`;
   }
   else if(TAB==='news')v.innerHTML=title(L('اطلاعیه‌ها','Announcements'))+grid('announcement');
   else if(TAB==='list')v.innerHTML=title({service:L('خدمات','Services'),portfolio:L('نمونه‌کارها','Portfolio'),pricing:L('تعرفه‌ها','Pricing')}[SUB])+grid(SUB);
   else if(TAB==='explore')v.innerHTML=title(L('اکسپلور','Explore'))+`<button type="button" class="btn" data-open="suggest">${L('پیشنهاد پرامپت','Suggest a prompt')}</button>`+grid('prompt');
   else if(TAB==='order'||TAB==='my'){
-    v.innerHTML=title(L('سفارش‌ها','Orders'))+`<button type="button" class="btn" data-open="order">${L('ثبت سفارش تازه','New order')}</button> <button type="button" class="btn ghostbtn" data-open="track">${L('پیگیری با کد','Track with code')}</button><div class="list"></div>`;
-    const {data}=await sb.from('orders').select('*').eq('user_id',ME.id).order('id',{ascending:false});
-    const l=$('.list',v);if(l)l.innerHTML=(data||[]).map(o=>`<article class="card glass"><p class="status s-${o.status}">${stName(o.status)}</p><h3>${esc(o.project_type)}</h3><p>${esc(o.description)}</p>${o.reply?`<div class="bubble">${esc(o.reply)}</div>`:''}<small dir="ltr">${esc(o.code)}</small></article>`).join('')||`<p class="empty">${L('هنوز سفارشی ندارید.','No orders yet.')}</p>`;
+    v.innerHTML=title(L('سفارش‌ها','Orders'))+`<button type="button" class="btn" data-open="order">${L('ثبت سفارش تازه','New order')}</button> <div class="list"></div>`;
+    const [o,t]=await Promise.all([sb.from('orders').select('*').eq('user_id',ME.id).order('id',{ascending:false}),sb.from('tickets').select('code,status,created_at').eq('user_id',ME.id).order('id',{ascending:false})]);
+    const l=$('.list',v);if(!l)return;
+    l.innerHTML=((o.data||[]).map(o=>`<article class="card glass"><h3>${esc(o.project_type)}</h3>${stepper(o.status)}<p>${esc(o.description)}</p>${o.reply?`<div class="bubble"><em>AmirCore</em>${esc(o.reply)}</div>`:''}<small>${fmtDate(o.created_at)}</small></article>`).join('')||`<p class="empty">${L('هنوز سفارشی ندارید. وضعیت سفارش‌هایی که از اینجا ثبت کنید همین‌جا دیده می‌شود.','No orders yet. Orders you place here show their status on this page.')}</p>`)
+      +((t.data||[]).length?`<h3>${L('درخواست‌های پشتیبانی','Support requests')}</h3>`+t.data.map(x=>`<button type="button" class="row glass" data-open="track" data-type="${esc(x.code)}">${icon('support')}<span>${fmtDate(x.created_at)}</span><small class="status s-${x.status}">${stName(x.status)}</small></button>`).join(''):'');
   }
   else if(TAB==='messages')paintMessages(v);
   else if(TAB==='notes'){
@@ -118,16 +124,23 @@ async function paint(){
   else if(TAB==='admin'&&ME.admin)paintAdmin(v);
 }
 
+const row=(attrs,ava,name,preview,time,dot)=>`<button type="button" class="row glass conv" ${attrs}><i class="ava">${ava}</i><span><b>${name}</b><small>${preview}</small></span><em>${time?fmtDate(time):''}${dot?'<i class="dot"></i>':''}</em></button>`;
+const newest=q=>q.order('created_at',{referencedTable:'messages',ascending:false}).limit(1,{referencedTable:'messages'});
 async function paintMessages(v){
-  const seg=[['support','پشتیبانی','Support'],['direct','گفتگو با مدیر','Manager'],['rooms','کانال‌ها و گروه‌ها','Channels']];
-  const s=SUB||'direct';
-  v.innerHTML=title(L('پیام‌ها','Messages'))+`<div class="seg">${seg.map(x=>`<button type="button" data-go="messages:${x[0]}" class="${s===x[0]?'on':''}">${L(x[1],x[2])}</button>`).join('')}</div><div class="list"></div>`;
+  back=()=>paint();
+  v.innerHTML=title(L('پیام‌ها','Messages'))+`<div class="list"><p class="empty">…</p></div>`;
   const l=$('.list',v);
   try{
-    if(s!=='rooms'){const id=await rpc('open_room',{p_kind:s});if(TAB==='messages'&&(SUB||'direct')===s)openChat(id,l)}
-    else{const {data}=await sb.from('rooms').select('*').in('kind',['channel','group']).order('id');
-      l.innerHTML=(data||[]).map(r=>`<button type="button" class="row glass" data-room="${r.id}">${icon('chat')}<span>${esc(r.title)}</span><small>${r.kind==='channel'?L('کانال','Channel'):L('گروه','Group')}</small></button>`).join('')||`<p class="empty">${L('هنوز عضو کانال یا گروهی نیستید.','You are not in any channel or group yet.')}</p>`;
-      $$('[data-room]',l).forEach(b=>b.onclick=()=>openChat(+b.dataset.room,l));}
+    const {data,error}=await newest(sb.from('rooms').select('*, messages(body,sender,created_at), members(user_id,last_read_at)'));if(error)throw error;
+    if(!l.isConnected||chat)return;
+    const info=r=>{const m=r?.messages?.[0],me=r?.members?.find(x=>x.user_id===ME.id);
+      return {prev:m?esc(m.body.slice(0,60)):'',time:m?.created_at,dot:!!m&&m.sender!==ME.id&&!(me&&me.last_read_at>=m.created_at)}};
+    const fixed=[['direct','A',L('مدیر AmirCore','AmirCore manager'),L('گفتگوی مستقیم با مدیر برند','Chat directly with the brand manager')],['support',icon('support'),L('پشتیبانی','Support'),L('پرسش و راهنمایی','Questions and help')]];
+    const rooms=(data||[]).filter(r=>['channel','group'].includes(r.kind)&&(SUB!=='support'));
+    l.innerHTML=fixed.map(f=>{const i=info(data.find(r=>r.kind===f[0]&&r.owner===ME.id));return row(`data-kind="${f[0]}"`,f[1],f[2],i.prev||f[3],i.time,i.dot)}).join('')
+      +`<h3>${L('کانال‌ها و گروه‌ها','Channels and groups')}</h3>`
+      +(rooms.map(r=>{const i=info(r);return row(`data-room="${r.id}"`,esc(r.title.slice(0,1)),esc(r.title),i.prev||(r.kind==='channel'?L('کانال','Channel'):L('گروه','Group')),i.time,i.dot)}).join('')||`<p class="empty">${L('با لینک دعوت می‌توانید عضو کانال یا گروه شوید.','Join a channel or group with an invite link.')}</p>`);
+    $$('.conv',l).forEach(b=>b.onclick=async()=>{try{openChat(b.dataset.kind?await rpc('open_room',{p_kind:b.dataset.kind}):+b.dataset.room,v)}catch(e){say(errText(e))}});
   }catch(e){say(errText(e))}
 }
 /* chat view, shared by users and the manager */
@@ -137,7 +150,9 @@ async function openChat(id,host){
   if(!room)return say(errText('invalid'));
   const post=ME.admin||['direct','support'].includes(room.kind)||room.members_can_post;
   const name=room.kind==='direct'?L('گفتگو با مدیر','Manager'):room.kind==='support'?L('پشتیبانی','Support'):room.title;
-  host.innerHTML=`<div class="chat glass"><div class="chat-head"><span class="ava">${esc((room.title||name).slice(0,1))}</span><b>${esc(ME.admin&&host.dataset.name||name)}</b></div><div class="msgs" aria-live="polite"></div>
+  const shownName=ME.admin&&host.dataset.name||name;
+  host.classList.add('chatting');
+  host.innerHTML=`<div class="chat glass"><div class="chat-head"><button type="button" class="round" data-back aria-label="${L('بازگشت','Back')}">${icon('back')}</button><span class="ava">${esc(shownName.slice(0,1))}</span><b>${esc(shownName)}</b></div><div class="msgs" aria-live="polite"></div>
    ${post?`<form class="composer"><textarea name="t" rows="1" maxlength="4000" placeholder="${L('پیام…','Message…')}" required></textarea><button type="submit" aria-label="${L('ارسال','Send')}">${icon('send')}</button></form>`:`<p class="note">${L('در این کانال فقط مدیر پیام می‌فرستد.','Only the manager can post here.')}</p>`}</div>`;
   chat={id,room,el:$('.msgs',host),names:{},last:''};
   const f=$('form',host);

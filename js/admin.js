@@ -5,8 +5,26 @@ const run=fn=>async(...a)=>{try{await fn(...a)}catch(e){console.warn(e);say(errT
 const opts=(sel)=>Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v[0]}</option>`).join('');
 const reload=()=>{paint();loadContent()};
 
+async function dashboard(v){
+  const count=(t,f)=>{let q=sb.from(t).select('*',{count:'exact',head:true});return (f?f(q):q).then(r=>r.count||0)};
+  v.innerHTML=`<h2>پیشخوان مدیریت</h2><div class="stats"></div><h3>تازه‌ترین رویدادها</h3><div class="list"></div>`;
+  const items=[['admin:orders','order','سفارش در انتظار',count('orders',q=>q.eq('status','open'))],['admin:tickets','support','تیکت در انتظار',count('tickets',q=>q.eq('status','open'))],
+    ['admin:users','user','کاربر',count('profiles')],['admin:suggestions','explore','پیشنهاد تازه',count('suggestions',q=>q.eq('status','new'))]];
+  const n=await Promise.all(items.map(i=>i[3]));
+  const s=$('.stats',v);if(!s)return;
+  s.innerHTML=items.map((i,k)=>`<button type="button" class="glass" data-go="${i[0]}">${icon(i[1])}<b>${num(n[k])}</b><span>${i[2]}</span></button>`).join('');
+  $('.list',v).innerHTML=NOTES.slice(0,8).map(x=>`<article class="row glass"><span>${esc(noteText(x))}</span><small>${fmtDate(x.created_at)}</small></article>`).join('')||none;
+}
+const account=async body=>{const r=await sb.functions.invoke('signup',{body});if(r.error)throw r.error};
+/* open (or create) a conversation with any user, even one who never wrote */
+async function talkTo(host,user,kind){
+  const id=await rpc('admin_open_room',{p_user:user.id,p_kind:kind});
+  host.dataset.name=user.full_name+(kind==='support'?' (پشتیبانی)':'');await openChat(id,host);
+}
+const search=(l,ph)=>{const i=$('input.search',l);i.oninput=()=>{const q=toEnDigits(i.value).toLowerCase();$$('[data-q]',l).forEach(e=>e.hidden=!e.dataset.q.includes(q))}};
+
 async function paintAdmin(v){
-  const sec=SUB||'orders';
+  const sec=SUB||'content/announcement';
   v.innerHTML=`<h2>پنل مدیریت</h2><div class="chips">${ADMIN.map(a=>`<button type="button" data-go="admin:${a[0].replace(':','/')}" class="${sec===a[0].replace(':','/')?'on':''}">${a[1]}</button>`).join('')}</div><div class="list"><p class="empty">…</p></div>`;
   const l=$('.list',v),[s,kind]=sec.split('/');
   try{await PANEL[s](l,kind)}catch(e){l.innerHTML=`<p class="empty">${errText(e)}</p>`}
@@ -52,12 +70,17 @@ const PANEL={
    say('ثبت شد');paint()}));
  },
  async chats(l){
-  const rooms=ok(await sb.from('rooms').select('*, messages(created_at)').in('kind',['direct','support']).order('created_at',{referencedTable:'messages',ascending:false}).limit(1,{referencedTable:'messages'}));
-  const users=ok(await sb.from('profiles').select('id,full_name,phone'));
-  const name=id=>users.find(u=>u.id===id)?.full_name||'کاربر';
+  const rooms=ok(await newest(sb.from('rooms').select('*, messages(body,created_at)').in('kind',['direct','support'])));
+  const users=ok(await sb.from('profiles').select('id,full_name,phone,suspended').order('full_name'));
+  const host=view(),who=id=>users.find(u=>u.id===id)||{id,full_name:'کاربر',phone:''};
   const list=rooms.filter(r=>r.messages.length).sort((a,b)=>b.messages[0].created_at.localeCompare(a.messages[0].created_at));
-  l.innerHTML=list.map(r=>`<button type="button" class="row glass" data-room="${r.id}">${icon('chat')}<span>${esc(name(r.owner))}</span>${r.messages[0].created_at>r.admin_read_at?'<i class="dot"></i>':''}<small>${r.kind==='support'?'پشتیبانی':'مدیر'}</small></button>`).join('')||none;
-  $$('[data-room]',l).forEach(b=>b.onclick=()=>{const r=list.find(x=>x.id==b.dataset.room);l.dataset.name=name(r.owner)+(r.kind==='support'?' (پشتیبانی)':'');openChat(r.id,l)});
+  back=()=>paint();
+  l.innerHTML=`<button type="button" class="btn" data-new>+ پیام تازه</button><input class="search" type="search" placeholder="جستجوی نام یا شماره">`+
+   (list.map(r=>{const u=who(r.owner),m=r.messages[0];return row(`data-room="${r.id}" data-q="${esc((u.full_name+' '+u.phone).toLowerCase())}"`,esc(u.full_name.slice(0,1)),esc(u.full_name)+(r.kind==='support'?' · پشتیبانی':''),esc(m.body.slice(0,60)),m.created_at,!r.admin_read_at||m.created_at>r.admin_read_at)}).join('')||'<p class="empty">هنوز گفتگویی نیست. با «پیام تازه» شروع کنید.</p>');
+  search(l);
+  $$('[data-room]',l).forEach(b=>b.onclick=()=>{const r=list.find(x=>x.id==b.dataset.room);host.dataset.name=who(r.owner).full_name+(r.kind==='support'?' (پشتیبانی)':'');openChat(r.id,host)});
+  $('[data-new]',l).onclick=()=>modal('پیام تازه به…',`<input class="search" type="search" placeholder="جستجوی نام یا شماره">`+(users.map(u=>`<button type="button" class="row" data-u="${u.id}" data-q="${esc((u.full_name+' '+u.phone).toLowerCase())}"><span>${esc(u.full_name)}${u.suspended?' (تعلیق)':''}</span><bdi>${esc(u.phone)}</bdi></button>`).join('')||none),
+   b=>{search(b);$$('[data-u]',b).forEach(x=>x.onclick=run(async()=>{closeModal();await talkTo(host,who(x.dataset.u),'direct')}))});
  },
  async rooms(l){
   const rooms=ok(await sb.from('rooms').select('*').in('kind',['channel','group']).order('id'));
@@ -65,7 +88,7 @@ const PANEL={
    rooms.map(r=>`<article class="row glass"><span>${esc(r.title)} · ${r.kind==='channel'?'کانال':'گروه'}</span><button type="button" class="link" data-a="chat" data-id="${r.id}">گفتگو</button><button type="button" class="link" data-a="link" data-id="${r.id}">کپی لینک</button><button type="button" class="link" data-a="members" data-id="${r.id}">اعضا</button><button type="button" class="link" data-a="post" data-id="${r.id}">${r.members_can_post?'اعضا می‌نویسند':'فقط مدیر'}</button><button type="button" class="link danger" data-a="del" data-id="${r.id}">حذف</button></article>`).join('');
   onSubmit($('#newRoom',l),async d=>{ok(await sb.from('rooms').insert({title:d.title,kind:d.kind,members_can_post:d.kind==='group',invite_code:crypto.randomUUID().replace(/-/g,'')}));paint()});
   $$('[data-a]',l).forEach(b=>b.onclick=run(async()=>{const r=rooms.find(x=>x.id==b.dataset.id),a=b.dataset.a;
-   if(a==='chat'){l.dataset.name=r.title;await openChat(r.id,l)}
+   if(a==='chat'){const h=view();h.dataset.name=r.title;back=()=>paint();await openChat(r.id,h)}
    else if(a==='link')await copyText(location.href.split('#')[0]+'#join/'+r.invite_code);
    else if(a==='post'){ok(await sb.from('rooms').update({members_can_post:!r.members_can_post}).eq('id',r.id));paint()}
    else if(a==='del'){if(confirm('این گفتگو و همه پیام‌هایش حذف شود؟')){ok(await sb.from('rooms').delete().eq('id',r.id));paint()}}
@@ -80,13 +103,20 @@ const PANEL={
  },
  async users(l){
   const rows=ok(await sb.from('profiles').select('*').order('created_at',{ascending:false}));
-  l.innerHTML=`<p class="note">${num(rows.length)} کاربر</p>`+rows.map(u=>`<article class="row glass"><span>${esc(u.full_name)}<br><bdi>${esc(u.phone)}</bdi> <bdi>${esc(u.email||'')}</bdi></span><small>${fmtDate(u.created_at)}</small><button type="button" class="link" data-id="${u.id}">رمز تازه</button></article>`).join('');
-  $$('[data-id]',l).forEach(b=>b.onclick=()=>modal('رمز تازه برای کاربر',`<p class="note">پیش از تغییر رمز، با همان شماره ثبت‌شده تماس بگیرید و مطمئن شوید صاحب حساب است.</p><form class="form">${field('password','رمز تازه (حداقل ۸ نویسه)','minlength="8" dir="ltr"')}${btn('ثبت رمز')}</form>`,x=>onSubmit($('form',x),async d=>{
-   const r=await sb.functions.invoke('signup',{body:{action:'reset',user_id:b.dataset.id,password:d.password}});if(r.error)throw r.error;closeModal();say('رمز تغییر کرد')})));
+  const host=view();back=()=>paint();
+  l.innerHTML=`<p class="note">${num(rows.length)} کاربر</p><input class="search" type="search" placeholder="جستجوی نام یا شماره">`+rows.map(u=>`<article class="card glass user" data-q="${esc((u.full_name+' '+u.phone).toLowerCase())}"><h3>${esc(u.full_name)} ${u.suspended?'<span class="status s-cancelled">تعلیق‌شده</span>':''}</h3><p><bdi>${esc(u.phone)}</bdi> <bdi>${esc(u.email||'')}</bdi></p><small>عضویت: ${fmtDate(u.created_at)}</small>
+   <div class="actions"><button type="button" class="btn" data-id="${u.id}" data-a="msg">پیام</button><button type="button" class="btn ghostbtn" data-id="${u.id}" data-a="pass">رمز تازه</button><button type="button" class="link danger" data-id="${u.id}" data-a="sus">${u.suspended?'رفع تعلیق':'تعلیق حساب'}</button></div></article>`).join('');
+  search(l);
+  $$('[data-a]',l).forEach(b=>b.onclick=run(async()=>{const u=rows.find(x=>x.id===b.dataset.id),a=b.dataset.a;
+   if(a==='msg')return talkTo(host,u,'direct');
+   if(a==='sus'){if(!confirm(u.suspended?`تعلیق حساب «${u.full_name}» برداشته شود؟`:`حساب «${u.full_name}» تعلیق شود؟ دیگر نمی‌تواند وارد شود.`))return;
+     b.disabled=true;await account({action:'suspend',user_id:u.id,suspended:!u.suspended});say(u.suspended?'تعلیق برداشته شد':'حساب تعلیق شد');return paint()}
+   modal('رمز تازه برای '+u.full_name,`<p class="note">پیش از تغییر رمز، با همان شماره ثبت‌شده تماس بگیرید و مطمئن شوید صاحب حساب است.</p><form class="form">${field('password','رمز تازه (حداقل ۸ نویسه)','minlength="8" dir="ltr"')}${btn('ثبت رمز')}</form>`,x=>onSubmit($('form',x),async d=>{await account({action:'reset',user_id:u.id,password:d.password});closeModal();say('رمز تغییر کرد')}));
+  }));
  },
  async settings(l){
   const s=Object.fromEntries(ok(await sb.from('settings').select('*')).map(r=>[r.key,r.value]));
-  l.innerHTML=`<form class="card glass form">${[['instagram','آیدی اینستاگرام'],['telegram','آیدی تلگرام'],['eitaa','آیدی ایتا']].map(x=>`<label><span>${x[1]}</span><input name="${x[0]}" dir="ltr" value="${esc(s[x[0]])}"></label>`).join('')}<label><span>درباره ما (فارسی)</span><textarea name="about_fa" rows="6">${esc(s.about_fa)}</textarea></label><label><span>درباره ما (انگلیسی)</span><textarea name="about_en" rows="6" dir="ltr">${esc(s.about_en)}</textarea></label>${btn('ذخیره')}</form>`;
+  l.innerHTML=`<form class="card glass form">${[['instagram','آیدی اینستاگرام (بدون @)']].map(x=>`<label><span>${x[1]}</span><input name="${x[0]}" dir="ltr" value="${esc(s[x[0]])}"></label>`).join('')}<label><span>درباره ما (فارسی)</span><textarea name="about_fa" rows="6">${esc(s.about_fa)}</textarea></label><label><span>درباره ما (انگلیسی)</span><textarea name="about_en" rows="6" dir="ltr">${esc(s.about_en)}</textarea></label>${btn('ذخیره')}</form>`;
   onSubmit($('form',l),async d=>{ok(await sb.from('settings').upsert(Object.entries(d).map(([key,value])=>({key,value}))));say('ذخیره شد');loadContent()});
  }
 };
