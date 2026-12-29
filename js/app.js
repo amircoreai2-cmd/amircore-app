@@ -39,7 +39,7 @@ function badge(){const b=$('.badge',root);if(b){const n=unread();b.textContent=n
 function router(){
   const h=location.hash.slice(1);
   if(h.startsWith('join/')){store.set('join',h.slice(5));location.hash='app';return}
-  const open=h==='app';root.hidden=!open;document.body.classList.toggle('in-app',open);
+  const open=h==='app';if(open&&root.hidden)startMusic();root.hidden=!open;document.body.classList.toggle('in-app',open);
   if(open){closeModal();render()}else chat=null;
 }
 async function render(){
@@ -57,7 +57,7 @@ function renderAuth(mode){
   root.innerHTML=`<div class="auth"><a class="x" href="#" aria-label="close">${icon('close')}</a><img src="assets/logo-full.png" alt="AmirCore.AI">
   <div class="sheet glass"><div class="seg"><button type="button" data-mode="login" class="${signup?'':'on'}">${L('ورود','Log in')}</button><button type="button" data-mode="signup" class="${signup?'on':''}">${L('ثبت‌نام','Sign up')}</button></div>
   <form class="form">${signup?field('name',L('نام و نام خانوادگی','Full name'),'maxlength="80" autocomplete="name"')+phoneField()+`<label><span>${L('ایمیل (اختیاری)','Email (optional)')}</span><input name="email" type="email" dir="ltr" maxlength="120"></label>`
-    :field('phone',L('شماره تلفن','Phone number'),'dir="ltr" autocomplete="username"')}
+    :field('phone',L('شماره تلفن (مدیر: ایمیل)','Phone number (manager: email)'),'dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false"')}
   ${field('password',L('رمز عبور (حداقل ۸ نویسه)','Password (8+ characters)'),`type="password" dir="ltr" minlength="${signup?8:1}" maxlength="72" autocomplete="${signup?'new-password':'current-password'}"`)}
   ${signup?`<p class="note">${L('رمز خود را به خاطر بسپارید؛ برای ورود به اپ لازم است.','Remember your password, you need it to log in.')}</p>`:''}${btn(signup?L('ساخت حساب','Create account'):L('ورود به اپ','Enter'))}</form>
   ${signup?'':`<button type="button" class="link" data-open="support">${L('رمز را فراموش کرده‌ام (پیام به پشتیبان)','Forgot password? Message support')}</button>`}</div></div>`;
@@ -81,10 +81,10 @@ const TABS=[['news','bell','اطلاعیه‌ها','News'],['order','order','س�
 function shell(){
   const tabs=ME.admin?[['admin:users','user','کاربران','Users'],['admin:chats','chat','گفتگوها','Chats'],['home','home','پیشخوان','Dashboard'],['admin:orders','order','سفارش‌ها','Orders'],['admin','grid','مدیریت','Manage']]:TABS;
   root.innerHTML=`<header class="appbar"><a href="#" class="round" aria-label="${L('بازگشت به سایت','Back to site')}">${icon('close')}</a><b><img src="assets/logo.png" alt=""> AmirCore.AI</b>
-    <button type="button" class="round" data-go="notes" aria-label="${L('اعلان‌ها','Notifications')}">${icon('bell')}<i class="badge" hidden></i></button><button type="button" class="round" data-go="profile" aria-label="${L('پروفایل','Profile')}">${icon('user')}</button></header>
+    <button type="button" class="round music" data-music="toggle" aria-label="${L('موسیقی','Music')}" aria-pressed="${!audio.paused}">${icon('music')}</button><button type="button" class="round" data-go="notes" aria-label="${L('اعلان‌ها','Notifications')}">${icon('bell')}<i class="badge" hidden></i></button><button type="button" class="round" data-go="profile" aria-label="${L('پروفایل','Profile')}">${icon('user')}</button></header>
   <div class="view"></div>
   <nav class="tabs glass">${tabs.map(t=>`<button type="button" data-go="${t[0]}" class="${t[0]==='home'?'mid':''}">${icon(t[1])}<span>${L(t[2],t[3])}</span></button>`).join('')}</nav>`;
-  badge();
+  badge();$('.appbar [data-music]',root).classList.toggle('active',!audio.paused);
 }
 root.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const [tab,sub]=b.dataset.go.split(':');TAB=tab;SUB=sub||'';chat=null;paint()});
 root.addEventListener('click',e=>{if(e.target.closest('[data-back]')){chat=null;back?back():paint()}});

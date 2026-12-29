@@ -80,8 +80,8 @@ function loop(t){
   if(document.body.classList.contains('in-app'))return;
   const r=cv.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
   if(!used&&!still){ax=Math.sin(t/2600)*.35;ay=Math.sin(t/3400)*.2}
-  x+=(ax-x)*.12;y+=(ay-y)*.12;dk+=((over?1:0)-dk)*.1;
-  let i=Math.round(MID+x*MID);
+  x+=(ax-x)*.085;y+=(ay-y)*.085;dk+=((over?1:0)-dk)*.1;
+  let i=Math.round(MID+x*(MID-2));
   // fall back to the nearest frame that has already arrived
   const ready=k=>frames[k]&&frames[k].complete&&frames[k].naturalWidth;
   for(let d=0;d<N;d++){if(ready(i-d)){i-=d;break}if(ready(i+d)){i+=d;break}}

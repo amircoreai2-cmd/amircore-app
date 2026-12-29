@@ -14,7 +14,7 @@ function say(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clea
 function errText(e){const m=String(e?.message||e?.error||e||'');
   if(/rate_limited/.test(m))return L('تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید.','Too many requests. Try again later.');
   if(/exists/.test(m))return L('با این شماره قبلاً حساب ساخته شده است.','An account with this number already exists.');
-  if(/Invalid login/.test(m))return L('شماره یا رمز درست نیست.','Wrong number or password.');
+  if(/Invalid login/.test(m))return L('شماره (یا ایمیل) یا رمز درست نیست.','Wrong number, email or password.');
   if(/password/.test(m))return L('رمز باید حداقل ۸ نویسه باشد.','Password needs at least 8 characters.');
   if(/suspended|User is banned|user_banned/.test(m))return L('این حساب تعلیق شده است. برای پیگیری با پشتیبانی تماس بگیرید.','This account is suspended. Please contact support.');
   if(/banned/.test(m))return L('دسترسی شما به این گفتگو بسته شده است.','You were removed from this chat.');
@@ -43,7 +43,8 @@ const ICON={
  image:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 5-5 4 4 3-3 6 6M16 9h.010"/>',
  heart:'<path d="M12 20S3 14.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 14.500 12 20 12 20z"/>',
  up:'<path d="M7 11v10H3V11zm0 0 5-8c3 0 2 4 2 6h5a2 2 0 0 1 2 2.500l-2 8a2 2 0 0 1-2 1.500H7"/>',
- send:'<path d="m3 11 18-8-8 18-2-8z"/>',close:'<path d="M5 5l14 14M19 5 5 19"/>',back:'<path d="m14 5-7 7 7 7"/>'
+ send:'<path d="m3 11 18-8-8 18-2-8z"/>',music:'<path d="M9 18V5l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm11-3a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>',
+ close:'<path d="M5 5l14 14M19 5 5 19"/>',back:'<path d="m14 5-7 7 7 7"/>'
 };
 const icon=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 

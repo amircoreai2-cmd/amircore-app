@@ -393,3 +393,29 @@ input.search{margin:6px 0}
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}}
 .grid.steps{grid-template-columns:repeat(4,1fr);align-items:stretch}
 @media (max-width:900px){.grid.steps{grid-template-columns:repeat(2,1fr)}}@media (max-width:520px){.grid.steps{grid-template-columns:1fr}}
+
+/* headline: one calm centred title */
+.chain{display:none!important}
+.stage:not(.is-mobile):not(.is-phone) .headline{left:0;right:0;margin:0 auto;width:min(1080px,calc(100% - 80px));top:100px;display:flex;flex-wrap:wrap;justify-content:center;column-gap:.28em;font-size:56px;line-height:1.35;text-align:center}
+.stage:not(.is-mobile):not(.is-phone) .headline-line2{margin:0}
+.fa .headline{direction:rtl}
+body:not(.fa) .stage:not(.is-mobile):not(.is-phone) .headline{font-size:47px;font-weight:600}
+.stage.is-mobile .headline,.stage.is-phone .headline{text-align:center}
+.stage.is-mobile .headline-line2{justify-content:center}.is-mobile .headline-line2>span{width:auto!important}
+.stage:not(.is-mobile):not(.is-phone) .features{top:232px}
+.stage:not(.is-mobile):not(.is-phone) .hero{top:212px;height:812px}
+/* tracking search bar */
+.trackbar{position:absolute;left:calc(var(--fx) + 46px);top:580px;width:365px;height:62px;display:flex;align-items:center;gap:10px;padding:6px;padding-left:18px;border-radius:32px;border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.62);box-shadow:0 10px 30px rgba(65,94,123,.12),inset 0 0 18px rgba(255,255,255,.5);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:15;transition:box-shadow .25s}
+.trackbar:focus-within{box-shadow:0 0 0 4px rgba(17,105,220,.18),0 12px 34px rgba(65,94,123,.16)}
+.trackbar input{flex:1;min-width:0;border:0;background:none;padding:6px 0;font-size:16px;outline:0;border-radius:0;text-align:center}
+.trackbar button{height:48px;padding:0 22px;border-radius:26px;background:var(--ink);color:#fff;font-weight:600;flex:none}
+.stage.is-mobile .trackbar{left:auto;top:auto;right:24px;bottom:22px;width:min(400px,calc(100% - 110px))}
+.stage.is-phone .trackbar{grid-area:trk;position:relative;left:auto;top:auto;right:auto;bottom:auto;width:100%;height:60px}
+@media (max-width:520px) and (orientation:portrait){.stage.is-phone{grid-template-areas:"head head" "title title" "creator features" "art art" "mat mat" "gal gal" "trk trk" "card card" "soc soc"}}
+.round.music.active{background:var(--ink);color:#fff;box-shadow:0 0 0 4px rgba(17,105,220,.15)}
+.appbar{gap:8px}
+.stage .nav{grid-template-columns:repeat(5,1fr)}
+.stage:not(.is-mobile):not(.is-phone) .hero{left:calc(50% - 300px)}
+.stage:not(.is-mobile):not(.is-phone) .glass-card{height:auto;min-height:211px;padding-bottom:84px}
+.stage:not(.is-mobile):not(.is-phone) .trackbar{top:600px}
+body:not(.fa) .card-copy{font-size:16px}

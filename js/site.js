@@ -39,6 +39,7 @@ function applyLang(){
   document.title=LANG==='fa'?'AmirCore.AI | وب، محتوا و اتوماسیون با هوش مصنوعی':'AmirCore.AI | Web, content and automation with AI';
   document.documentElement.lang=LANG;document.body.classList.toggle('fa',LANG==='fa');
   $$('[data-fa]').forEach(e=>e.textContent=e.dataset[LANG]);
+  $$('[data-ph-fa]').forEach(e=>e.placeholder=LANG==='fa'?e.dataset.phFa:e.dataset.phEn);
   $$('[data-rtl]').forEach(e=>e.dir=LANG==='fa'?'rtl':'ltr');
   $('#langBtn').textContent=LANG==='fa'?'EN':'فا';
   renderSite();updateTrack();
@@ -63,7 +64,7 @@ const OPEN={
    onSubmit($('form',b),d=>run(d.code));if(code)run(code).catch(e=>say(errText(e)))})},
  suggest(){modal(L('پیشنهاد پرامپت','Suggest a prompt'),`<form class="form">${field('name',L('نام شما','Your name'))}${area('prompt',L('متن پرامپت','Prompt text'),'minlength="10" maxlength="4000" dir="auto"')}${btn(L('ارسال پیشنهاد','Send'))}</form>`,b=>onSubmit($('form',b),async d=>{
    await rpc('submit_suggestion',{p_name:d.name,p_prompt:d.prompt});closeModal();say(L('پیشنهاد شما رسید. سپاس!','Thanks, we received it!'))}))},
- app(){location.hash='app'},
+ app(){startMusic();location.hash='app'},
  explore(){$('#explore').scrollIntoView({behavior:'smooth'})},
  assistant(){say(L('دستیار هوش مصنوعی به‌زودی فعال می‌شود.','The AI assistant is coming soon.'))},
  terms(){legal(L('شرایط استفاده','Terms of use'),TERMS)},
@@ -103,6 +104,8 @@ const audio=new Audio();audio.preload='none';let track=Math.random()*4|0,wantMus
 function setTrack(i){track=(i+4)%4;audio.src=`assets/audio/${track+1}.mp3`;$('#trackName').textContent=TRACKS[track]}
 function playMusic(){audio.play().catch(()=>{})}
 function toggleMusic(){if(audio.paused){wantMusic=true;playMusic()}else{wantMusic=false;audio.pause()}store.set('music',wantMusic?'on':'off')}
+/* entering the app always starts the music; the button in the app bar stops it */
+function startMusic(){wantMusic=true;if(audio.paused)playMusic()}
 function nextTrack(){setTrack(track+1);wantMusic=true;store.set('music','on');playMusic()}
 setTrack(track);
 audio.addEventListener('ended',()=>{setTrack(track+1);playMusic()});
@@ -111,6 +114,11 @@ const firstGesture=e=>{if(e.target.closest?.('[data-music]'))return;['pointerdow
 ['pointerdown','keydown'].forEach(n=>addEventListener(n,firstGesture,true));
 if(wantMusic)playMusic();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-music]');if(b)b.dataset.music==='next'?nextTrack():toggleMusic()});
+
+/* tracking search bar */
+$('#track').addEventListener('submit',e=>{e.preventDefault();const i=$('input',e.target),c=toEnDigits(i.value).toUpperCase();
+  if(!/^[TO]-[0-9A-F]{6,}$/.test(c)){say(L('کد پیگیری را کامل وارد کنید؛ مثل O-1A2B3C4D5E','Enter the full code, e.g. O-1A2B3C4D5E'));i.focus();return}
+  OPEN.track(c);i.value=''});
 
 /* header + first screen layout (template scaling) */
 const stage=$('#stage'),burger=$('.menu'),panel=$('.menu-panel');
