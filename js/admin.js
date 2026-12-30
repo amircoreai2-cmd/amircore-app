@@ -1,5 +1,5 @@
 /* manager panel (Persian). Every action here is also enforced by database rules. */
-const ADMIN=[['content:announcement','اطلاعیه‌ها'],['content:service','خدمات'],['content:pricing','تعرفه‌ها'],['content:portfolio','نمونه‌کار'],['content:prompt','پرامپت‌ها'],['orders','سفارش‌ها'],['tickets','تیکت‌ها'],['chats','گفتگوها'],['rooms','کانال و گروه'],['suggestions','پیشنهادها'],['users','کاربران'],['settings','تنظیمات']];
+const ADMIN=[['content:ad','تبلیغات'],['content:announcement','اطلاعیه‌ها'],['content:service','خدمات'],['content:pricing','تعرفه‌ها'],['content:portfolio','نمونه‌کار'],['content:prompt','پرامپت‌ها'],['orders','سفارش‌ها'],['tickets','تیکت‌ها'],['chats','گفتگوها'],['rooms','کانال و گروه'],['suggestions','پیشنهادها'],['users','کاربران'],['settings','تنظیمات']];
 const ok=r=>{if(r.error)throw r.error;return r.data};
 const run=fn=>async(...a)=>{try{await fn(...a)}catch(e){console.warn(e);say(errText(e))}};
 const opts=(sel)=>Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v[0]}</option>`).join('');
@@ -15,6 +15,7 @@ async function dashboard(v){
   s.innerHTML=items.map((i,k)=>`<button type="button" class="glass" data-go="${i[0]}">${icon(i[1])}<b>${num(n[k])}</b><span>${i[2]}</span></button>`).join('');
   $('.list',v).innerHTML=NOTES.slice(0,8).map(x=>`<article class="row glass"><span>${esc(noteText(x))}</span><small>${fmtDate(x.created_at)}</small></article>`).join('')||none;
 }
+const dropPromo=url=>sb.storage.from('promos').remove([url.split('/promos/')[1]]);
 const account=async body=>{const r=await sb.functions.invoke('signup',{body});if(r.error)throw r.error};
 /* open (or create) a conversation with any user, even one who never wrote */
 async function talkTo(host,user,kind){
@@ -24,7 +25,7 @@ async function talkTo(host,user,kind){
 const search=(l,ph)=>{const i=$('input.search',l);i.oninput=()=>{const q=toEnDigits(i.value).toLowerCase();$$('[data-q]',l).forEach(e=>e.hidden=!e.dataset.q.includes(q))}};
 
 async function paintAdmin(v){
-  const sec=SUB||'content/announcement';
+  const sec=SUB||'content/ad';
   v.innerHTML=`<h2>پنل مدیریت</h2><div class="chips">${ADMIN.map(a=>`<button type="button" data-go="admin:${a[0].replace(':','/')}" class="${sec===a[0].replace(':','/')?'on':''}">${a[1]}</button>`).join('')}</div><div class="list"><p class="empty">…</p></div>`;
   const l=$('.list',v),[s,kind]=sec.split('/');
   try{await PANEL[s](l,kind)}catch(e){l.innerHTML=`<p class="empty">${errText(e)}</p>`}
@@ -38,6 +39,9 @@ const PANEL={
     <label><span>عنوان فارسی</span><input name="title_fa" value="${esc(r.title_fa)}" required></label><label><span>عنوان انگلیسی</span><input name="title_en" dir="ltr" value="${esc(r.title_en)}"></label>
     <label><span>${kind==='prompt'?'متن پرامپت':'متن فارسی'}</span><textarea name="body_fa" rows="4" dir="auto">${esc(r.body_fa)}</textarea></label><label><span>متن انگلیسی</span><textarea name="body_en" rows="4" dir="ltr">${esc(r.body_en)}</textarea></label>
     ${kind==='pricing'?`<label><span>قیمت تومان (خالی = تماس بگیرید)</span><input name="price_toman" type="number" min="0" value="${r.price_toman??''}"></label><label><span>قیمت دلار</span><input name="price_usd" type="number" min="0" step="0.01" value="${r.price_usd??''}"></label>`:''}
+    ${kind==='ad'?`<label><span>لینک دکمه «مشاهده» (اختیاری)</span><input name="link_url" type="url" dir="ltr" maxlength="500" pattern="https://.*" placeholder="https://" value="${esc(r.link_url)}"></label>
+    <label><span>فایل برای دانلود کاربران (حداکثر ۵۰ مگابایت؛ برای همه قابل دریافت است)</span><input name="attach" type="file"></label>
+    ${r.file_url?`<label class="check"><input type="checkbox" name="nofile"> حذف فایل فعلی (<bdi>${esc(r.file_name)}</bdi>)</label>`:''}`:''}
     <label><span>تصویر (حداکثر ۵ مگابایت)</span><input name="file" type="file" accept="image/png,image/jpeg,image/webp"></label>
     ${r.image_url?'<label class="check"><input type="checkbox" name="noimg"> حذف تصویر فعلی</label>':''}
     <label><span>ترتیب نمایش</span><input name="sort" type="number" value="${r.sort??0}"></label>
@@ -47,10 +51,22 @@ const PANEL={
     if(d.noimg)row.image_url=null;
     let file=f.file.files[0];
     if(file){file=await shrink(file);const path=`${kind}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${file.type.split('/')[1]}`;ok(await sb.storage.from('media').upload(path,file,{contentType:file.type}));row.image_url=sb.storage.from('media').getPublicUrl(path).data.publicUrl}
-    ok(r.id?await sb.from('content').update(row).eq('id',r.id):await sb.from('content').insert(row));closeModal();say('ذخیره شد');reload()}));
+    if(kind==='ad'){
+      row.link_url=d.link_url||null;
+      if(d.nofile){row.file_url=null;row.file_name=null}
+      const extra=f.attach.files[0];
+      if(extra){if(extra.size>52428800)return say('حجم فایل بیشتر از ۵۰ مگابایت است');say('در حال ارسال فایل…');
+        const ext=(extra.name.match(/\.[a-z0-9]{1,8}$/i)||[''])[0].toLowerCase(),path=`${crypto.randomUUID()}${ext}`;
+        let up=await sb.storage.from('promos').upload(path,extra,{contentType:extra.type||'application/octet-stream'});
+        if(up.error)up=await sb.storage.from('promos').upload(path,new Blob([extra],{type:'application/octet-stream'}),{contentType:'application/octet-stream'});
+        ok(up);row.file_url=sb.storage.from('promos').getPublicUrl(path).data.publicUrl;row.file_name=extra.name.slice(-200)}
+    }
+    ok(r.id?await sb.from('content').update(row).eq('id',r.id):await sb.from('content').insert(row));
+    if(r.file_url&&'file_url' in row&&row.file_url!==r.file_url)await dropPromo(r.file_url);
+    closeModal();say('ذخیره شد');reload()}));
   $('[data-new]',l).onclick=()=>edit({});
   $$('[data-edit]',l).forEach(b=>b.onclick=()=>edit(rows.find(r=>r.id==b.dataset.edit)));
-  $$('[data-del]',l).forEach(b=>b.onclick=run(async()=>{if(!confirm('حذف شود؟'))return;ok(await sb.from('content').delete().eq('id',+b.dataset.del));reload()}));
+  $$('[data-del]',l).forEach(b=>b.onclick=run(async()=>{if(!confirm('حذف شود؟'))return;const old=rows.find(r=>r.id==b.dataset.del);ok(await sb.from('content').delete().eq('id',+b.dataset.del));if(old?.file_url)await dropPromo(old.file_url);reload()}));
  },
  async orders(l){
   const rows=ok(await sb.from('orders').select('*, order_files(id,name,size,path)').order('id',{ascending:false}).limit(200));
@@ -130,19 +146,16 @@ const PANEL={
  async settings(l){
   const s=Object.fromEntries(ok(await sb.from('settings').select('*')).map(r=>[r.key,r.value]));
   l.innerHTML=`<form class="card glass form">${[['instagram','آیدی اینستاگرام (بدون @)']].map(x=>`<label><span>${x[1]}</span><input name="${x[0]}" dir="ltr" value="${esc(s[x[0]])}"></label>`).join('')}<label><span>درباره ما (فارسی)</span><textarea name="about_fa" rows="6">${esc(s.about_fa)}</textarea></label><label><span>درباره ما (انگلیسی)</span><textarea name="about_en" rows="6" dir="ltr">${esc(s.about_en)}</textarea></label>
-  <h3>پنجره خوش‌آمد (هنگام ورود به سایت)</h3>
-  <label class="check"><input type="checkbox" name="popup_on" ${s.popup_on==='1'?'checked':''}> نمایش پوستر یا پیام من</label>
-  <label><span>عنوان</span><input name="popup_title" maxlength="80" value="${esc(s.popup_title)}"></label>
-  <label><span>متن</span><textarea name="popup_text" rows="3" maxlength="1000">${esc(s.popup_text)}</textarea></label>
-  <label><span>تصویر پوستر</span><input name="popup_file" type="file" accept="image/png,image/jpeg,image/webp"></label>
-  ${s.popup_image?'<label class="check"><input type="checkbox" name="popup_noimg"> حذف تصویر فعلی</label>':''}
-  <label><span>لینک دکمه (اختیاری، مثلا لینک فایل)</span><input name="popup_link" dir="ltr" type="url" placeholder="https://" value="${esc(s.popup_link)}"></label>
-  <label class="check"><input type="checkbox" name="apk_on" ${s.apk_on==='0'?'':'checked'}> پیشنهاد نصب برنامه اندروید (APK)</label>${btn('ذخیره')}</form>`;
-  onSubmit($('form',l),async(d,f)=>{
-    let img=d.popup_noimg?'':s.popup_image||'',file=f.popup_file.files[0];
-    if(file){file=await shrink(file);const path=`popup/${Date.now()}.${file.type.split('/')[1]}`;ok(await sb.storage.from('media').upload(path,file,{contentType:file.type}));img=sb.storage.from('media').getPublicUrl(path).data.publicUrl}
-    const row={instagram:d.instagram,about_fa:d.about_fa,about_en:d.about_en,popup_on:d.popup_on?'1':'0',popup_title:d.popup_title,popup_text:d.popup_text,popup_image:img,popup_link:d.popup_link,apk_on:d.apk_on?'1':'0'};
-    ok(await sb.from('settings').upsert(Object.entries(row).map(([key,value])=>({key,value}))));say('ذخیره شد');await loadContent();paint()});
+${btn('ذخیره')}</form>`;
+  l.insertAdjacentHTML('beforeend',`<div class="card glass form"><h3>پشتیبان‌گیری</h3><p class="note">یک فایل از کاربران، سفارش‌ها، پیام‌ها و محتوا دانلود می‌شود. اطلاعات خصوصی مشتریان در آن است؛ جای امن نگه دارید. (در مرورگر انجام دهید.)</p><button type="button" class="btn" data-backup>دانلود پشتیبان اطلاعات</button></div>`);
+  $('[data-backup]',l).onclick=run(async()=>{
+    if(IN_APK)return say('برای پشتیبان‌گیری، سایت را در مرورگر باز کنید.');
+    say('در حال آماده‌سازی…');const out={date:new Date().toISOString()};
+    for(const t of ['settings','content','profiles','orders','order_files','tickets','ticket_messages','rooms','members','messages','suggestions']){
+      const all=[];for(let from=0;;from+=1000){const part=ok(await sb.from(t).select('*').range(from,from+999));all.push(...part);if(part.length<1000)break}out[t]=all}
+    const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));x.download=`amircore-backup-${out.date.slice(0,10)}.json`;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(x.href),30000);
+  });
+  onSubmit($('form',l),async d=>{ok(await sb.from('settings').upsert(Object.entries(d).map(([key,value])=>({key,value}))));say('ذخیره شد');loadContent()});
  }
 };
 async function members(room){

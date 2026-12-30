@@ -100,7 +100,8 @@ async function paint(){
     const name=ME.profile?.full_name||L('مدیر','Manager');
     if(ME.admin){await dashboard(v);return}
     const short=[['order','order','ثبت سفارش','New order'],['my','track','سفارش‌های من','My orders'],['messages','support','پشتیبانی','Support'],['messages','chat','کانال‌ها','Channels'],['list:service','grid','خدمات','Services'],['list:portfolio','image','نمونه‌کار','Portfolio'],['list:pricing','tag','تعرفه‌ها','Pricing'],['explore','explore','اکسپلور','Explore']];
-    v.innerHTML=`${title(L('سلام ','Hello ')+esc(name))}<div class="shortcuts">${short.map(s=>`<button type="button" class="glass" data-go="${s[0]}">${icon(s[1])}<span>${L(s[2],s[3])}</span></button>`).join('')}</div><h3>${L('اطلاعیه‌ها','Announcements')}</h3>${grid('announcement')}`;
+    v.innerHTML=`${title(L('سلام ','Hello ')+esc(name))}<div class="shortcuts">${short.map(s=>`<button type="button" class="glass" data-go="${s[0]}">${icon(s[1])}<span>${L(s[2],s[3])}</span></button>`).join('')}</div><div class="appads glass" hidden></div><h3>${L('اطلاعیه‌ها','Announcements')}</h3>${grid('announcement')}`;
+    const slides=adSlides(),offer=appSlide(),box=$('.appads',v);if(offer)slides.push(offer);if(slides.length){box.hidden=false;carousel(box,slides)}
   }
   else if(TAB==='news')v.innerHTML=title(L('اطلاعیه‌ها','Announcements'))+grid('announcement');
   else if(TAB==='list')v.innerHTML=title({service:L('خدمات','Services'),portfolio:L('نمونه‌کارها','Portfolio'),pricing:L('تعرفه‌ها','Pricing')}[SUB])+grid(SUB);

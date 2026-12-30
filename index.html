@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://uisvouqwciybmbtpfbac.supabase.co https://d2ol7oe51mr4n9.cloudfront.net; connect-src 'self' https://uisvouqwciybmbtpfbac.supabase.co wss://uisvouqwciybmbtpfbac.supabase.co; font-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://uisvouqwciybmbtpfbac.supabase.co https://d2ol7oe51mr4n9.cloudfront.net; connect-src 'self' https://uisvouqwciybmbtpfbac.supabase.co wss://uisvouqwciybmbtpfbac.supabase.co; font-src 'self'; media-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="theme-color" content="#d6e6f5">
 <title>AmirCore.AI</title>
 <meta name="description" content="AmirCore.AI — طراحی وب‌سایت و اپلیکیشن، تولید محتوا با هوش مصنوعی و اتوماسیون. Websites, AI content and automation.">
 <link rel="preload" as="image" href="assets/robot/26.webp">
 <link rel="preconnect" href="https://uisvouqwciybmbtpfbac.supabase.co" crossorigin>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:type" content="website"><meta property="og:title" content="AmirCore.AI"><meta property="og:description" content="تصویر، ویدئو، طراحی وب و راهکارهای هوش مصنوعی"><meta property="og:image" content="https://amircoreai2-cmd.github.io/amircore-app/assets/app-promo.webp"><meta property="og:url" content="https://amircoreai2-cmd.github.io/amircore-app/">
 <link rel="icon" href="assets/icon.png"><link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/site.css?v=5">
+<link rel="stylesheet" href="css/site.css?v=7">
 </head>
 <body class="fa">
 <main class="viewport">
@@ -59,6 +61,7 @@
 </div>
 </main>
 <div class="content">
+<section class="sec" id="offers" hidden><div class="head reveal"><span class="eyebrow" data-rtl data-fa="پیشنهادها" data-en="Offers">پیشنهادها</span><h2 data-rtl data-fa="تازه‌ترین پیشنهادها" data-en="Latest offers">تازه‌ترین پیشنهادها</h2></div><div class="glass promo reveal" id="adsBox"></div></section>
 <section class="sec about" id="about"><div class="reveal"><span data-rtl data-fa="درباره ما" data-en="About us" class=eyebrow>درباره ما</span><h2 data-rtl data-fa="ایده را بگویید؛ ساختنش با ما" data-en="You bring the idea, we build it">ایده را بگویید؛ ساختنش با ما</h2><p id="aboutText" data-rtl></p><div class="actions"><button class="btn" type="button" data-open="order" data-fa="ثبت سفارش" data-en="Place an order">ثبت سفارش</button><button class="btn ghostbtn" type="button" data-open="support" data-fa="گفتگو با پشتیبان" data-en="Talk to support">گفتگو با پشتیبان</button></div></div><figure class="portrait reveal"><img src="assets/robot/10.webp" alt="AmirCore robot" loading="lazy" width="540" height="945"></figure></section>
 <div data-rtl>
 <section class="sec trust"><article class="card glass reveal"><b class="num">✓</b><h3 data-rtl data-fa="پیگیری شفاف" data-en="Clear tracking">پیگیری شفاف</h3><p data-rtl data-fa="هر سفارش و هر درخواست پشتیبانی کد و وضعیت مشخص دارد." data-en="Every order and support request has its own code and status.">هر سفارش و هر درخواست پشتیبانی کد و وضعیت مشخص دارد.</p></article><article class="card glass reveal"><b class="num">✓</b><h3 data-rtl data-fa="ارتباط مستقیم" data-en="Direct contact">ارتباط مستقیم</h3><p data-rtl data-fa="در اپ می‌توانید مستقیم به مدیر برند یا پشتیبانی پیام بدهید." data-en="Message the brand manager or support directly inside the app.">در اپ می‌توانید مستقیم به مدیر برند یا پشتیبانی پیام بدهید.</p></article><article class="card glass reveal"><b class="num">✓</b><h3 data-rtl data-fa="احترام به حریم خصوصی" data-en="Privacy respected">احترام به حریم خصوصی</h3><p data-rtl data-fa="اطلاعات تماس شما فقط برای رسیدگی به درخواستتان استفاده می‌شود." data-en="Your contact details are used only to handle your request.">اطلاعات تماس شما فقط برای رسیدگی به درخواستتان استفاده می‌شود.</p></article><article class="card glass reveal"><b class="num">✓</b><h3 data-rtl data-fa="فارسی و انگلیسی" data-en="Persian and English">فارسی و انگلیسی</h3><p data-rtl data-fa="سایت و اپ در هر دو زبان در دسترس است و روی موبایل و رایانه کار می‌کند." data-en="The site and app work in both languages, on phones and computers.">سایت و اپ در هر دو زبان در دسترس است و روی موبایل و رایانه کار می‌کند.</p></article></section>
@@ -75,6 +78,10 @@
 
 <section class="sec" id="news"><div class="head reveal"><span data-rtl data-fa="تازه‌ها" data-en="News" class=eyebrow>تازه‌ها</span><h2 data-rtl data-fa="اطلاعیه‌ها" data-en="Announcements">اطلاعیه‌ها</h2><p data-rtl data-fa="خبرهای تازه AmirCore.AI" data-en="The latest from AmirCore.AI" class=lead>خبرهای تازه AmirCore.AI</p></div><div class="grid" data-list="announcement"></div></section>
 
+<section class="sec" id="getapp"><div class="glass promo wide reveal" id="appPromo"></div></section>
+
+<section class="sec" id="faq"><div class="head reveal"><span class="eyebrow" data-rtl data-fa="پرسش‌ها" data-en="FAQ">پرسش‌ها</span><h2 data-rtl data-fa="پرسش‌های پرتکرار" data-en="Common questions">پرسش‌های پرتکرار</h2></div><div class="faq"><details class="glass reveal"><summary data-fa="چطور سفارش بدهم؟" data-en="How do I order?">چطور سفارش بدهم؟</summary><p data-rtl data-fa="دکمه «ثبت سفارش» را بزنید، فرم را پر کنید و کد پیگیری خود را نگه دارید." data-en="Tap “Place an order”, fill in the form and keep your tracking code.">دکمه «ثبت سفارش» را بزنید، فرم را پر کنید و کد پیگیری خود را نگه دارید.</p></details><details class="glass reveal"><summary data-fa="هزینه پروژه چقدر است؟" data-en="What does a project cost?">هزینه پروژه چقدر است؟</summary><p data-rtl data-fa="به نیاز پروژه بستگی دارد و پیش از شروع کار با شما توافق می‌شود." data-en="It depends on the project and is agreed with you before work starts.">به نیاز پروژه بستگی دارد و پیش از شروع کار با شما توافق می‌شود.</p></details><details class="glass reveal"><summary data-fa="فایل نهایی را کجا می‌گیرم؟" data-en="Where do I get my files?">فایل نهایی را کجا می‌گیرم؟</summary><p data-rtl data-fa="در اپ، بخش سفارش‌ها، یا با کد پیگیری در همین سایت." data-en="In the app under Orders, or with your tracking code on this site.">در اپ، بخش سفارش‌ها، یا با کد پیگیری در همین سایت.</p></details><details class="glass reveal"><summary data-fa="رمزم را فراموش کرده‌ام." data-en="I forgot my password.">رمزم را فراموش کرده‌ام.</summary><p data-rtl data-fa="از دکمه پشتیبان پیام بدهید تا پس از تأیید شماره، رمز تازه دریافت کنید." data-en="Message support; after your number is checked you get a new password.">از دکمه پشتیبان پیام بدهید تا پس از تأیید شماره، رمز تازه دریافت کنید.</p></details><details class="glass reveal"><summary data-fa="برنامه روی آیفون هم نصب می‌شود؟" data-en="Does it work on iPhone?">برنامه روی آیفون هم نصب می‌شود؟</summary><p data-rtl data-fa="فایل APK برای اندروید است. در آیفون از Safari گزینه «Add to Home Screen» را بزنید." data-en="The APK is for Android. On iPhone use “Add to Home Screen” in Safari.">فایل APK برای اندروید است. در آیفون از Safari گزینه «Add to Home Screen» را بزنید.</p></details></div></section>
+
 <section class="sec" id="contact"><div class="head reveal"><span data-rtl data-fa="تماس" data-en="Contact" class=eyebrow>تماس</span><h2 data-rtl data-fa="پروژه‌ای در ذهن دارید؟" data-en="Have a project in mind?">پروژه‌ای در ذهن دارید؟</h2><p data-rtl data-fa="سفارش بدهید یا پیش از آن با پشتیبانی گفتگو کنید." data-en="Place an order, or talk to support first." class=lead>سفارش بدهید یا پیش از آن با پشتیبانی گفتگو کنید.</p></div><div class="actions"><button class="btn" type="button" data-open="order" data-fa="ثبت سفارش" data-en="Place an order"></button><button class="btn ghostbtn" type="button" data-open="support" data-fa="پشتیبان" data-en="Support"></button><button class="btn ghostbtn" type="button" data-open="track" data-fa="پیگیری با کد" data-en="Track with code"></button></div></section>
 
 </div>
@@ -87,15 +94,16 @@
 </footer>
 </div>
 <button class="fab" type="button" data-open="app" aria-label="ورود یا ثبت‌نام در اپ"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16 3C8.800 3 3 8.100 3 14.500c0 3.600 1.900 6.800 4.800 8.900L7 29l6.200-3.300c.9.200 1.800.300 2.800.300 7.200 0 13-5.100 13-11.500S23.200 3 16 3z"/><g fill="none" stroke="#5a2bd0" stroke-width="2.200" stroke-linecap="round"><path d="M11 12v2M21 12v2M11.500 18c2.500 2.600 6.500 2.600 9 0"/></g></svg><span data-rtl data-fa="ورود / ثبت‌نام" data-en="Log in / Sign up">ورود / ثبت‌نام</span></button>
+<div class="progress" id="progress" aria-hidden="true"></div><button type="button" class="totop" id="toTop" aria-label="top">↑</button>
 <div id="app" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script defer src="js/supabase.js?v=5"></script>
-<script defer src="js/core.js?v=5"></script>
-<script defer src="js/robot.js?v=5"></script>
-<script defer src="js/site.js?v=5"></script>
-<script defer src="js/assistant.js?v=5"></script>
-<script defer src="js/admin.js?v=5"></script>
-<script defer src="js/app.js?v=5"></script>
-<script defer src="js/extras.js?v=5"></script>
+<script defer src="js/supabase.js?v=7"></script>
+<script defer src="js/core.js?v=7"></script>
+<script defer src="js/robot.js?v=7"></script>
+<script defer src="js/site.js?v=7"></script>
+<script defer src="js/assistant.js?v=7"></script>
+<script defer src="js/extras.js?v=7"></script>
+<script defer src="js/admin.js?v=7"></script>
+<script defer src="js/app.js?v=7"></script>
 </body>
 </html>

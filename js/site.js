@@ -33,6 +33,7 @@ function cards(kind){const l=ITEMS.filter(i=>i.kind===kind);if(kind==='announcem
   return l.length?l.map(CARD[kind]).join(''):`<p class="empty">${L(...(EMPTY[kind]||['هنوز موردی ثبت نشده است.','Nothing here yet.']))}</p>`}
 function renderSite(){
   $$('[data-list]').forEach(e=>e.innerHTML=cards(e.dataset.list));
+  window.renderPromos&&window.renderPromos();
   $('#aboutText').textContent=SETTINGS['about_'+LANG]||'';
   const urls={instagram:'https://instagram.com/'};
   $$('[data-social]').forEach(a=>{const v=(SETTINGS[a.dataset.social]||'').trim();a.dataset.href=v?(/^https:\/\//.test(v)?v:urls[a.dataset.social]+v.replace(/^@/,'')):''});
@@ -83,6 +84,7 @@ const PRIVACY=[
  ['کاربرد اطلاعات','How we use it','فقط برای رسیدگی به سفارش، پشتیبانی و ارتباط با شما. اطلاعات شما فروخته نمی‌شود.','Only to handle orders, give support and contact you. We do not sell your data.'],
  ['فایل‌های تحویلی','Delivered files','فایل‌ها خصوصی نگهداری می‌شوند و با حساب شما یا کد پیگیری سفارش قابل دریافت‌اند؛ کد پیگیری را در اختیار دیگران نگذارید.','Files are stored privately and can be downloaded from your account or with the order tracking code, so keep that code to yourself.'],
  ['محل نگهداری','Where it is stored','داده‌ها روی زیرساخت ابری Supabase در خارج از ایران نگهداری می‌شود. رمز عبور به‌صورت رمزنگاری‌شده (هش) ذخیره می‌شود. مدیر سامانه به سفارش‌ها و پیام‌ها دسترسی دارد.','Data is stored on Supabase cloud servers outside Iran. Passwords are stored hashed. The platform manager can read orders and messages.'],
+ ['تبلیغ‌ها و برنامه','Adverts and app','تبلیغ‌های این سایت متعلق به خود برند است و ردیاب تبلیغاتی ندارد. برنامه اندروید فقط دسترسی اینترنت می‌خواهد.','Adverts here are the brand’s own, with no ad trackers. The Android app only asks for internet access.'],
  ['حذف اطلاعات','Deletion','برای اصلاح یا حذف اطلاعات خود از بخش پشتیبانی پیام بدهید.','To correct or delete your data, send a message to support.']];
 function showCode(b,code){b.innerHTML=`<p>${L('ثبت شد. این کد را نگه دارید؛ پیگیری فقط با همین کد ممکن است.','Done. Keep this code to follow up.')}</p><p class="code" dir="ltr">${esc(code)}</p><button type="button" class="btn" data-copy-text="${esc(code)}">${L('کپی کد','Copy code')}</button>`}
 

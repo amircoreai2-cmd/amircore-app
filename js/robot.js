@@ -60,7 +60,7 @@ if(gl){
 }
 const ctx=U?null:cv.getContext('2d');
 
-let faceShown=-1,ax=0,ay=0,x=0,y=0,px=.5,py=.35,dk=0,over=false,used=false,shown=-1,last='';
+let movedAt=0,tiltAt=0,faceShown=-1,ax=0,ay=0,x=0,y=0,px=.5,py=.35,dk=0,over=false,used=false,shown=-1,last='';
 const clamp=v=>Math.max(-1,Math.min(1,v));
 function point(e){
   const r=cv.getBoundingClientRect();if(!r.width)return;
@@ -68,7 +68,7 @@ function point(e){
   ax=clamp(dx/Math.max(120,dx<0?hx:innerWidth-hx));
   ay=clamp(dy/Math.max(120,dy<0?hy:innerHeight-hy));
   const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
-  over=u>.12&&u<.88&&v>.06&&v<.97;used=true;
+  over=u>.12&&u<.88&&v>.06&&v<.97;used=true;movedAt=performance.now();
   if(over){px=u;py=v}
 }
 const rest=()=>{ax=ay=0;over=false};
@@ -80,11 +80,20 @@ document.documentElement.addEventListener('mouseleave',rest);
 addEventListener('touchmove',e=>point(e.touches[0]),{passive:true});
 addEventListener('touchend',()=>over=false,{passive:true});
 
+/* on phones the head also follows how the device is held (where the browser allows it without asking) */
+let base=null;
+if(!still&&matchMedia('(pointer:coarse)').matches)addEventListener('deviceorientation',e=>{
+  if(e.gamma===null||e.beta===null||performance.now()-movedAt<4500)return;
+  if(!base)base={g:e.gamma,b:e.beta};
+  const g=e.gamma-base.g,b=e.beta-base.b;base.g+=g*.01;base.b+=b*.01;
+  if(Math.abs(g)>3||Math.abs(b)>3){ax=clamp(g/28);ay=clamp(b/28);used=true;tiltAt=performance.now()}
+},{passive:true});
 function loop(t){
   requestAnimationFrame(loop);
   if(document.body.classList.contains('in-app'))return;
   const r=cv.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
-  if(!used&&!still){ax=Math.sin(t/2600)*.35;ay=Math.sin(t/3400)*.2}
+  // left alone for a while, the head looks around by itself
+  if(!still&&!over&&(!used||t-movedAt>4500&&t-tiltAt>4500)){ax=Math.sin(t/2600)*.35;ay=Math.sin(t/3400)*.2}
   x+=(ax-x)*.085;y+=(ay-y)*.085;dk+=((over?1:0)-dk)*.1;
   let i=Math.round(MID+x*(MID-2));
   // fall back to the nearest frame that has already arrived
