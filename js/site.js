@@ -61,7 +61,7 @@ const OPEN={
    const run=async c=>{const r=await rpc('track',{p_code:c});
      if(!r){out.innerHTML=`<p class="empty">${L('کدی با این مشخصات پیدا نشد.','No match for this code.')}</p>`;return}
      out.innerHTML=(r.type==='order'?stepper(r.status):`<p class="status s-${r.status}">${stName(r.status)}</p>`)+(r.type==='order'
-       ?`<p><b>${esc(r.project_type)}</b> · ${fmtDate(r.created_at)}</p>${r.reply?`<div class="bubble">${linkify(r.reply)}</div>`:''}${fileList(r.code,r.files)}`
+       ?`<p><b>${esc(r.project_type)}</b> · ${fmtDate(r.created_at)}</p>${r.reply?`<div class="bubble">${linkify(r.reply)}</div>`:''}${delivery(r)}`
        :`<div class="thread">${(r.messages||[]).map(m=>`<div class="bubble ${m.from_admin?'':'me'}">${linkify(m.body)}<time>${fmtDate(m.created_at)}</time></div>`).join('')}</div>${['cancelled','closed'].includes(r.status)?'':`<form class="form reply">${area('message',L('پیام بعدی','Follow-up message'))}${btn(L('ارسال','Send'))}</form>`}`);
      const f=$('form.reply',out);if(f)onSubmit(f,async d=>{await rpc('reply_ticket',{p_code:r.code,p_message:d.message});say(L('ارسال شد','Sent'));await run(r.code)})};
    onSubmit($('form',b),d=>run(d.code));if(code)run(code).catch(e=>say(errText(e)))})},
@@ -85,6 +85,8 @@ const PRIVACY=[
  ['فایل‌های تحویلی','Delivered files','فایل‌ها خصوصی نگهداری می‌شوند و با حساب شما یا کد پیگیری سفارش قابل دریافت‌اند؛ کد پیگیری را در اختیار دیگران نگذارید.','Files are stored privately and can be downloaded from your account or with the order tracking code, so keep that code to yourself.'],
  ['محل نگهداری','Where it is stored','داده‌ها روی زیرساخت ابری Supabase در خارج از ایران نگهداری می‌شود. رمز عبور به‌صورت رمزنگاری‌شده (هش) ذخیره می‌شود. مدیر سامانه به سفارش‌ها و پیام‌ها دسترسی دارد.','Data is stored on Supabase cloud servers outside Iran. Passwords are stored hashed. The platform manager can read orders and messages.'],
  ['تبلیغ‌ها و برنامه','Adverts and app','تبلیغ‌های این سایت متعلق به خود برند است و ردیاب تبلیغاتی ندارد. برنامه اندروید فقط دسترسی اینترنت می‌خواهد.','Adverts here are the brand’s own, with no ad trackers. The Android app only asks for internet access.'],
+ ['فیش پرداخت','Payment receipts','فیش‌هایی که بارگذاری می‌کنید خصوصی‌اند و فقط مدیر برای تأیید پرداخت آن‌ها را می‌بیند.','Receipts you upload are private and only the manager sees them to confirm payment.'],
+ ['ترجمه','Translation','متن‌های عمومی سایت برای ترجمه خودکار به سرویس MyMemory فرستاده می‌شوند؛ پیام‌ها و سفارش‌های شما نه.','Public site texts are sent to the MyMemory service for translation; your messages and orders are not.'],
  ['حذف اطلاعات','Deletion','برای اصلاح یا حذف اطلاعات خود از بخش پشتیبانی پیام بدهید.','To correct or delete your data, send a message to support.']];
 function showCode(b,code){b.innerHTML=`<p>${L('ثبت شد. این کد را نگه دارید؛ پیگیری فقط با همین کد ممکن است.','Done. Keep this code to follow up.')}</p><p class="code" dir="ltr">${esc(code)}</p><button type="button" class="btn" data-copy-text="${esc(code)}">${L('کپی کد','Copy code')}</button>`}
 

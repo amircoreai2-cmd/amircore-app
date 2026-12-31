@@ -1,6 +1,6 @@
 /* adverts, app install, updates and small page helpers */
-const WEB_VERSION=7;
-const APK_LATEST=11;
+const WEB_VERSION=8;
+const APK_LATEST=12;
 const APK_URL='assets/amircore.apk?v='+APK_LATEST;
 const APK_UA=navigator.userAgent.match(/AmirCoreApp\/(\d+)\.(\d+)/);
 const IN_APK=!!APK_UA;

@@ -22,7 +22,7 @@ void main(){
   vec2 q=(v-vec2(.5,.34))*vec2(1./.24,1./.22);
   float face=exp(-dot(q,q));
   vec2 s=v;
-  s.y-=tilt*(.024*head+.030*face);
+  s.y-=tilt*(.018*head+.022*face);
   s.x+=(v.x-.5)*tilt*.05*head*(v.y-.34)*3.;
   vec4 c=texture2D(t,s);
   if(c.a>0.001){

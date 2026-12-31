@@ -36,8 +36,8 @@ const PANEL={
   const rows=ok(await sb.from('content').select('*').eq('kind',kind).order('sort').order('id',{ascending:false}));
   l.innerHTML=`<button type="button" class="btn" data-new>افزودن</button>`+(rows.map(r=>`<article class="row glass"><span>${esc(r.title_fa||r.title_en)}${r.published?'':' (پنهان)'}</span><button type="button" class="link" data-edit="${r.id}">ویرایش</button><button type="button" class="link danger" data-del="${r.id}">حذف</button></article>`).join('')||none);
   const edit=r=>modal(r.id?'ویرایش':'مورد تازه',`<form class="form">
-    <label><span>عنوان فارسی</span><input name="title_fa" value="${esc(r.title_fa)}" required></label><label><span>عنوان انگلیسی</span><input name="title_en" dir="ltr" value="${esc(r.title_en)}"></label>
-    <label><span>${kind==='prompt'?'متن پرامپت':'متن فارسی'}</span><textarea name="body_fa" rows="4" dir="auto">${esc(r.body_fa)}</textarea></label><label><span>متن انگلیسی</span><textarea name="body_en" rows="4" dir="ltr">${esc(r.body_en)}</textarea></label>
+    <label><span>عنوان فارسی</span><input name="title_fa" value="${esc(r.title_fa)}" required></label><label><span>عنوان انگلیسی (خالی = ترجمه خودکار)</span><input name="title_en" dir="ltr" value="${esc(r.title_en)}"></label>
+    <label><span>${kind==='prompt'?'متن پرامپت':'متن فارسی'}</span><textarea name="body_fa" rows="4" dir="auto">${esc(r.body_fa)}</textarea></label><label><span>متن انگلیسی (خالی = ترجمه خودکار)</span><textarea name="body_en" rows="4" dir="ltr">${esc(r.body_en)}</textarea></label>
     ${kind==='pricing'?`<label><span>قیمت تومان (خالی = تماس بگیرید)</span><input name="price_toman" type="number" min="0" value="${r.price_toman??''}"></label><label><span>قیمت دلار</span><input name="price_usd" type="number" min="0" step="0.01" value="${r.price_usd??''}"></label>`:''}
     ${kind==='ad'?`<label><span>لینک دکمه «مشاهده» (اختیاری)</span><input name="link_url" type="url" dir="ltr" maxlength="500" pattern="https://.*" placeholder="https://" value="${esc(r.link_url)}"></label>
     <label><span>فایل برای دانلود کاربران (حداکثر ۵۰ مگابایت؛ برای همه قابل دریافت است)</span><input name="attach" type="file"></label>
@@ -46,7 +46,8 @@ const PANEL={
     ${r.image_url?'<label class="check"><input type="checkbox" name="noimg"> حذف تصویر فعلی</label>':''}
     <label><span>ترتیب نمایش</span><input name="sort" type="number" value="${r.sort??0}"></label>
     <label class="check"><input type="checkbox" name="published" ${r.published===false?'':'checked'}> نمایش روی سایت</label>${btn('ذخیره')}</form>`,b=>onSubmit($('form',b),async(d,f)=>{
-    const row={kind,title_fa:d.title_fa,title_en:d.title_en,body_fa:d.body_fa,body_en:d.body_en,published:!!d.published,sort:+d.sort||0};
+    say('در حال ذخیره…');
+    const row={kind,title_fa:d.title_fa,title_en:await autoEn(d.title_fa,d.title_en,r.title_fa,r.title_en),body_fa:d.body_fa,body_en:await autoEn(d.body_fa,d.body_en,r.body_fa,r.body_en),published:!!d.published,sort:+d.sort||0};
     if(kind==='pricing'){row.price_toman=d.price_toman===''?null:+d.price_toman;row.price_usd=d.price_usd===''?null:+d.price_usd}
     if(d.noimg)row.image_url=null;
     let file=f.file.files[0];
@@ -71,9 +72,21 @@ const PANEL={
  async orders(l){
   const rows=ok(await sb.from('orders').select('*, order_files(id,name,size,path)').order('id',{ascending:false}).limit(200));
   l.innerHTML=rows.map(o=>`<form class="card glass form" data-id="${o.id}"><h3>${esc(o.name)} · ${esc(o.project_type)}</h3><p><a dir="ltr" href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · ${METHODS[o.contact_method][0]}: <bdi>${esc(o.contact_value)}</bdi></p><p>${linkify(o.description)}</p><small><bdi>${esc(o.code)}</bdi> · ${fmtDate(o.created_at)}</small>
-   <select name="status">${opts(o.status)}</select><textarea name="reply" rows="3" placeholder="پاسخ به مشتری">${esc(o.reply)}</textarea>${btn('ذخیره')}<div class="files"><b>فایل تحویلی</b>${(o.order_files||[]).map(x=>`<div class="file"><span dir="auto">${esc(x.name)}</span><small dir="ltr">${fileSize(x.size)}</small><button type="button" class="link danger" data-del="${x.id}">حذف</button></div>`).join('')}<label class="btn ghostbtn upload">+ ارسال فایل به مشتری<input type="file" hidden></label><small>حداکثر ۵۰ مگابایت</small></div></form>`).join('')||none;
+   <select name="status">${opts(o.status)}</select><textarea name="reply" rows="3" placeholder="پاسخ به مشتری">${esc(o.reply)}</textarea><label><span>مبلغ قابل پرداخت (مثلاً ۵۰۰ هزار تومان)</span><input name="pay_amount" maxlength="60" value="${esc(o.pay_amount)}"></label>${btn('ذخیره')}
+   <div class="paybox ${o.pay_state}"><b>پرداخت: ${{none:'هنوز فیشی نرسیده',sent:'فیش رسیده؛ منتظر بررسی شما',approved:'تأیید شده',rejected:'فیش رد شده'}[o.pay_state]}</b>
+   ${o.receipt_path?'<button type="button" class="btn ghostbtn" data-receipt>مشاهده فیش</button>':''}
+   <label class="check"><input type="checkbox" data-approve ${o.pay_state==='approved'?'checked':''}> پرداخت را تأیید می‌کنم (فایل برای مشتری باز شود)</label>
+   ${o.pay_state==='sent'?'<button type="button" class="link danger" data-reject>رد فیش</button>':''}</div><div class="files"><b>فایل تحویلی</b>${(o.order_files||[]).map(x=>`<div class="file"><span dir="auto">${esc(x.name)}</span><small dir="ltr">${fileSize(x.size)}</small><button type="button" class="link danger" data-del="${x.id}">حذف</button></div>`).join('')}<label class="btn ghostbtn upload">+ ارسال فایل به مشتری<input type="file" hidden></label><small>حداکثر ۵۰ مگابایت</small></div></form>`).join('')||none;
   $$('form',l).forEach(f=>{const o=rows.find(x=>x.id===+f.dataset.id);
-    onSubmit(f,async d=>{ok(await sb.from('orders').update({status:d.status,reply:d.reply}).eq('id',o.id));say('ذخیره شد')});
+    onSubmit(f,async d=>{ok(await sb.from('orders').update({status:d.status,reply:d.reply,pay_amount:d.pay_amount}).eq('id',o.id));say('ذخیره شد')});
+    const pay=async state=>{ok(await sb.from('orders').update({pay_state:state}).eq('id',o.id));paint()};
+    const tick=$('[data-approve]',f);
+    tick.onchange=run(async()=>{
+      if(tick.checked){if(!confirm(o.receipt_path?'واریز را در حساب بانکی خود دیده‌اید و تأیید می‌کنید؟':'هنوز فیشی نرسیده. فایل بدون فیش باز شود؟')){tick.checked=false;return}await pay('approved')}
+      else await pay(o.receipt_path?'sent':'none')});
+    const no=$('[data-reject]',f);if(no)no.onclick=run(async()=>{if(confirm('فیش رد شود؟'))await pay('rejected')});
+    const see=$('[data-receipt]',f);if(see)see.onclick=run(async()=>{const blob=ok(await sb.storage.from('receipts').download(o.receipt_path)),url=URL.createObjectURL(blob);
+      modal('فیش پرداخت '+o.code,blob.type==='application/pdf'?`<a class="btn" href="${url}" download="receipt-${esc(o.code)}.pdf">دانلود فیش (PDF)</a>`:`<img class="receipt" src="${url}" alt="">`)});
     const input=$('input[type=file]',f);
     input.onchange=run(async()=>{const file=input.files[0];if(!file)return;
       if(file.size>52428800){input.value='';return say('حجم فایل بیشتر از ۵۰ مگابایت است')}
@@ -145,17 +158,44 @@ const PANEL={
  },
  async settings(l){
   const s=Object.fromEntries(ok(await sb.from('settings').select('*')).map(r=>[r.key,r.value]));
-  l.innerHTML=`<form class="card glass form">${[['instagram','آیدی اینستاگرام (بدون @)']].map(x=>`<label><span>${x[1]}</span><input name="${x[0]}" dir="ltr" value="${esc(s[x[0]])}"></label>`).join('')}<label><span>درباره ما (فارسی)</span><textarea name="about_fa" rows="6">${esc(s.about_fa)}</textarea></label><label><span>درباره ما (انگلیسی)</span><textarea name="about_en" rows="6" dir="ltr">${esc(s.about_en)}</textarea></label>
+  l.innerHTML=`<form class="card glass form">${[['instagram','آیدی اینستاگرام (بدون @)']].map(x=>`<label><span>${x[1]}</span><input name="${x[0]}" dir="ltr" value="${esc(s[x[0]])}"></label>`).join('')}<label><span>درباره ما (فارسی)</span><textarea name="about_fa" rows="6">${esc(s.about_fa)}</textarea></label><label><span>درباره ما (انگلیسی، خالی = ترجمه خودکار)</span><textarea name="about_en" rows="6" dir="ltr">${esc(s.about_en)}</textarea></label>
 ${btn('ذخیره')}</form>`;
-  l.insertAdjacentHTML('beforeend',`<div class="card glass form"><h3>پشتیبان‌گیری</h3><p class="note">یک فایل از کاربران، سفارش‌ها، پیام‌ها و محتوا دانلود می‌شود. اطلاعات خصوصی مشتریان در آن است؛ جای امن نگه دارید. (در مرورگر انجام دهید.)</p><button type="button" class="btn" data-backup>دانلود پشتیبان اطلاعات</button></div>`);
-  $('[data-backup]',l).onclick=run(async()=>{
+  const pi=ok(await sb.from('pay_info').select('*').eq('id',1).maybeSingle())||{};
+  l.insertAdjacentHTML('beforeend',`<form class="card glass form" data-payform><h3>راهنمای پرداخت</h3><p class="note">مشتری پس از زدن دکمه «پرداخت»، اول فایل شما و زیر آن متن را می‌بیند.</p>
+    <label><span>متن راهنما (شماره کارت، نام صاحب حساب و توضیح)</span><textarea name="text_fa" rows="6" maxlength="3000">${esc(pi.text_fa)}</textarea></label>
+    <label><span>متن انگلیسی (خالی = ترجمه خودکار)</span><textarea name="text_en" rows="4" dir="ltr" maxlength="3000">${esc(pi.text_en)}</textarea></label>
+    <label><span>فایل راهنما: عکس، ویدئو یا PDF (حداکثر ۵۰ مگابایت)</span><input name="file" type="file" accept="image/*,video/mp4,application/pdf"></label>
+    ${pi.file_url?`<label class="check"><input type="checkbox" name="nofile"> حذف فایل فعلی (<bdi>${esc(pi.file_name)}</bdi>)</label>`:''}${btn('ذخیره راهنمای پرداخت')}</form>
+    <div class="card glass form"><h3>ترجمه متن‌های قبلی</h3><button type="button" class="btn ghostbtn" data-trall>ترجمه متن‌هایی که انگلیسی ندارند</button></div>
+    <div class="card glass form"><h3>پشتیبان‌گیری کامل</h3><p class="note">یک فایل ZIP با خود عکس‌ها، ویدئوها، پروژه‌ها، فیش‌ها، موسیقی و جدول اطلاعات. خصوصی است؛ جای امن نگه دارید.</p><button type="button" class="btn" data-backup>دانلود پشتیبان کامل (ZIP)</button><p class="note" data-prog></p></div>`);
+  onSubmit($('[data-payform]',l),async(d,f)=>{
+    say('در حال ذخیره…');
+    const row={id:1,text_fa:d.text_fa,text_en:await autoEn(d.text_fa,d.text_en,pi.text_fa,pi.text_en),file_url:pi.file_url||null,file_name:pi.file_name||null};
+    if(d.nofile)row.file_url=row.file_name=null;
+    let file=f.file.files[0];
+    if(file){if(file.size>52428800)return say('حجم فایل بیشتر از ۵۰ مگابایت است');
+      const name=file.name;if(file.type.startsWith('image/'))file=await shrink(file);
+      const ext=file.name==='image.webp'?'.webp':(name.match(/\.[a-z0-9]{1,8}$/i)||[''])[0].toLowerCase(),path=`${crypto.randomUUID()}${ext}`;
+      ok(await sb.storage.from('promos').upload(path,file,{contentType:file.type||'application/octet-stream'}));
+      row.file_url=sb.storage.from('promos').getPublicUrl(path).data.publicUrl;row.file_name=name.slice(-200)}
+    ok(await sb.from('pay_info').upsert(row));
+    if(pi.file_url&&row.file_url!==pi.file_url)await dropPromo(pi.file_url);
+    say('ذخیره شد');paint()});
+  $('[data-trall]',l).onclick=run(async()=>{say('در حال ترجمه…');let n=0;
+    for(const c of ok(await sb.from('content').select('*'))){const patch={};
+      for(const k of ['title','body']){const fa=c[k+'_fa'];if(fa&&!c[k+'_en']&&HAS_FA.test(fa))patch[k+'_en']=await translateFa(fa)}
+      if(Object.keys(patch).length){ok(await sb.from('content').update(patch).eq('id',c.id));n++}}
+    say(num(n)+' مورد ترجمه شد');loadContent()});
+  const bb=$('[data-backup]',l);
+  bb.onclick=run(async()=>{
     if(IN_APK)return say('برای پشتیبان‌گیری، سایت را در مرورگر باز کنید.');
-    say('در حال آماده‌سازی…');const out={date:new Date().toISOString()};
-    for(const t of ['settings','content','profiles','orders','order_files','tickets','ticket_messages','rooms','members','messages','suggestions']){
-      const all=[];for(let from=0;;from+=1000){const part=ok(await sb.from(t).select('*').range(from,from+999));all.push(...part);if(part.length<1000)break}out[t]=all}
-    const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));x.download=`amircore-backup-${out.date.slice(0,10)}.json`;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(x.href),30000);
+    const prog=$('[data-prog]',l);bb.disabled=true;
+    try{const {blob,failed}=await fullBackup(t=>prog.textContent=t);
+      const x=document.createElement('a');x.href=URL.createObjectURL(blob);x.download=`amircore-backup-${new Date().toISOString().slice(0,10)}.zip`;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(x.href),60000);
+      prog.textContent=failed?`آماده شد؛ ${num(failed)} فایل دریافت نشد (فهرستش داخل ZIP است).`:'پشتیبان آماده شد.';
+    }finally{bb.disabled=false}
   });
-  onSubmit($('form',l),async d=>{ok(await sb.from('settings').upsert(Object.entries(d).map(([key,value])=>({key,value}))));say('ذخیره شد');loadContent()});
+  onSubmit($('form',l),async d=>{say('در حال ذخیره…');d.about_en=await autoEn(d.about_fa,d.about_en,s.about_fa,s.about_en);ok(await sb.from('settings').upsert(Object.entries(d).map(([key,value])=>({key,value}))));say('ذخیره شد');loadContent();paint()});
  }
 };
 async function members(room){
