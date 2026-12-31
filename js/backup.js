@@ -48,6 +48,7 @@ async function fullBackup(progress){
   db.content.forEach(c=>{const t=safeName(c.title_fa||c.title_en);
     if(c.image_url)web(c.image_url,`عکس‌ها/${t}${extOf(c.image_url)}`);
     if(c.file_url)web(c.file_url,`فایل‌های-تبلیغ/${safeName(c.file_name)}`)});
+  db.settings.forEach(s=>{if(s.key==='popup_image'&&/^https:/.test(s.value))web(s.value,`عکس‌ها/خوشامد${extOf(s.value)}`)});
   if(pay.file_url)web(pay.file_url,`راهنمای-پرداخت/${safeName(pay.file_name)}`);
   const code=Object.fromEntries(db.orders.map(o=>[o.id,o.code]));
   db.order_files.forEach(f=>locked('deliveries',f.path,`پروژه‌های-تحویلی/${code[f.order_id]}/${safeName(f.name)}`));
