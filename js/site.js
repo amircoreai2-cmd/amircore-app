@@ -66,8 +66,19 @@ const OPEN={
      if(!r){out.innerHTML=`<p class="empty">${L('کدی با این مشخصات پیدا نشد.','No match for this code.')}</p>`;return}
      out.innerHTML=(r.type==='order'?stepper(r.status):`<p class="status s-${r.status}">${stName(r.status)}</p>`)+(r.type==='order'
        ?`<p><b>${esc(r.project_type)}</b> · ${fmtDate(r.created_at)}</p>${r.reply?`<div class="bubble">${linkify(r.reply)}</div>`:''}${delivery(r)}`
-       :`<div class="thread">${(r.messages||[]).map(m=>`<div class="bubble ${m.from_admin?'':'me'}">${linkify(m.body)}<time>${fmtDate(m.created_at)}</time></div>`).join('')}</div>${['cancelled','closed'].includes(r.status)?'':`<form class="form reply">${area('message',L('پیام بعدی','Follow-up message'))}${btn(L('ارسال','Send'))}</form>`}`);
-     const f=$('form.reply',out);if(f)onSubmit(f,async d=>{await rpc('reply_ticket',{p_code:r.code,p_message:d.message});say(L('ارسال شد','Sent'));await run(r.code)})};
+       :`<div class="thread">${thread(r.messages)}</div>${['cancelled','closed'].includes(r.status)?'':`<form class="form reply">${area('message',L('پیام بعدی','Follow-up message'))}${btn(L('ارسال','Send'))}</form>`}`);
+     const f=$('form.reply',out);if(f)onSubmit(f,async d=>{const t=$('.thread',out),area=$('textarea',f);
+       await rpc('reply_ticket',{p_code:r.code,p_message:d.message});area.value='';
+       t.insertAdjacentHTML('beforeend',thread([{body:d.message,created_at:new Date()}]));say(L('ارسال شد','Sent'))});
+     if(r.type==='ticket')watchTicket(out,r.code,(r.messages||[]).length)};
+   const thread=list=>(list||[]).map(m=>`<div class="bubble ${m.from_admin?'':'me'}">${linkify(m.body)}<time>${fmtDate(m.created_at)}</time></div>`).join('');
+   let watcher;
+   const watchTicket=(out,code,count)=>{clearTimeout(watcher);const t=$('.thread',out);
+     const look=async()=>{if(!t.isConnected)return;
+       if(!document.hidden){const r=await rpc('track',{p_code:code}).catch(()=>null);
+         if(r&&t.isConnected&&(r.messages||[]).length!==count){count=r.messages.length;t.innerHTML=thread(r.messages)}}
+       watcher=setTimeout(look,5000)};
+     watcher=setTimeout(look,5000)};
    onSubmit($('form',b),d=>run(d.code));if(code)run(code).catch(e=>say(errText(e)))})},
  suggest(){modal(L('پیشنهاد پرامپت','Suggest a prompt'),`<form class="form">${field('name',L('نام شما','Your name'))}${area('prompt',L('متن پرامپت','Prompt text'),'minlength="10" maxlength="4000" dir="auto"')}${btn(L('ارسال پیشنهاد','Send'))}</form>`,b=>onSubmit($('form',b),async d=>{
    await rpc('submit_suggestion',{p_name:d.name,p_prompt:d.prompt});closeModal();say(L('پیشنهاد شما رسید. سپاس!','Thanks, we received it!'))}))},

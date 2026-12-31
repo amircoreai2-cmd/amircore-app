@@ -30,6 +30,7 @@ async function paintAdmin(v){
   const l=$('.list',v),[s,kind]=sec.split('/');
   try{await PANEL[s](l,kind)}catch(e){l.innerHTML=`<p class="empty">${errText(e)}</p>`}
 }
+const bubble=m=>`<div class="bubble ${m.from_admin?'me':''}">${linkify(m.body)}<time>${fmtDate(m.created_at)}</time></div>`;
 const none='<p class="empty">موردی نیست.</p>';
 const PANEL={
  async content(l,kind){
@@ -112,13 +113,21 @@ const PANEL={
  async tickets(l){
   const rows=ok(await sb.from('tickets').select('*,ticket_messages(*)').order('updated_at',{ascending:false}).limit(100));
   l.innerHTML=rows.map(t=>`<form class="card glass form" data-id="${t.id}"><h3>${esc(t.name)} · <bdi>${esc(t.phone)}</bdi></h3><small><bdi>${esc(t.code)}</bdi></small>
-   <div class="thread">${t.ticket_messages.sort((a,b)=>a.id-b.id).map(m=>`<div class="bubble ${m.from_admin?'me':''}">${linkify(m.body)}<time>${fmtDate(m.created_at)}</time></div>`).join('')}</div>
+   <div class="thread">${t.ticket_messages.sort((a,b)=>a.id-b.id).map(bubble).join('')}</div>
    <textarea name="body" rows="3" placeholder="پاسخ شما"></textarea><select name="status">${opts(t.status)}</select>${btn('ثبت')}</form>`).join('')||none;
   $$('form',l).forEach(f=>onSubmit(f,async d=>{const id=+f.dataset.id,old=rows.find(t=>t.id===id).status;
    if(d.body)ok(await sb.from('ticket_messages').insert({ticket_id:id,from_admin:true,body:d.body}));
    // a reply marks the ticket "answered" unless another status was chosen
    if(d.status!==old)ok(await sb.from('tickets').update({status:d.status,updated_at:new Date().toISOString()}).eq('id',id));
-   say('ثبت شد');paint()}));
+   if(d.body){$('.thread',f).insertAdjacentHTML('beforeend',bubble({from_admin:true,body:d.body,created_at:new Date()}));f.body.value=''}
+   rows.find(t=>t.id===id).status=d.status;say('ثبت شد')}));
+  // new messages from customers appear on their own
+  const first=$('form',l);
+  const look=async()=>{if(!first?.isConnected)return;
+    if(!document.hidden){const {data}=await sb.from('ticket_messages').select('*').in('ticket_id',rows.map(t=>t.id)).order('id');
+      if(data)$$('form',l).forEach(f=>{const mine=data.filter(m=>m.ticket_id===+f.dataset.id),t=$('.thread',f);if(mine.length>t.children.length)t.innerHTML=mine.map(bubble).join('')})}
+    setTimeout(look,5000)};
+  setTimeout(look,5000);
  },
  async chats(l){
   const rooms=ok(await newest(sb.from('rooms').select('*, messages(body,created_at)').in('kind',['direct','support'])));

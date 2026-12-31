@@ -1,5 +1,5 @@
 /* adverts, app install, updates and small page helpers */
-const WEB_VERSION=9;
+const WEB_VERSION=10;
 const APK_LATEST=13;
 const APK_URL='assets/amircore.apk?v='+APK_LATEST;
 const APK_UA=navigator.userAgent.match(/AmirCoreApp\/(\d+)\.(\d+)/);
@@ -75,12 +75,18 @@ document.addEventListener('click',async e=>{
 
 /* pick up changes without reinstalling: fresh content on return, and a reload when the site itself changed */
 let checked=Date.now();
+/* the page opens from the device first, so fetch the new one before reloading; only once per version */
+async function renew(to){
+  try{if(sessionStorage.getItem('renewed')==to)return;sessionStorage.setItem('renewed',to)}catch(e){return}
+  await fetch(location.pathname,{cache:'reload'}).catch(()=>{});location.reload();
+}
+setTimeout(async()=>{try{const v=await (await fetch('version.json',{cache:'no-store'})).json();if(v.web>WEB_VERSION&&!$('.modal textarea'))await renew(v.web)}catch(e){}},1500);
 async function refreshAll(){
   if(document.hidden||Date.now()-checked<60000)return;checked=Date.now();
   loadContent().then(()=>window.appRefresh&&window.appRefresh()).catch(()=>{});
   try{const v=await (await fetch('version.json',{cache:'no-store'})).json();
     const busy=$('.modal')||$$('input,textarea').some(x=>x.value&&x.type!=='checkbox'&&x.type!=='search')||!$('#app').hidden&&$('.chatting');
-    if(v.web>WEB_VERSION){if(busy)say(L('نسخه تازه آماده است؛ صفحه را دوباره باز کنید.','A new version is ready. Reopen the page.'));else location.reload()}
+    if(v.web>WEB_VERSION){if(busy)say(L('نسخه تازه آماده است؛ صفحه را دوباره باز کنید.','A new version is ready. Reopen the page.'));else await renew(v.web)}
   }catch(e){}
 }
 document.addEventListener('visibilitychange',refreshAll);
