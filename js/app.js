@@ -10,7 +10,7 @@ async function loadMe(){
   if(p.data?.suspended){window.ME=null;await sb.auth.signOut();say(errText('suspended'));return}
   if(!p.data&&!a.data){window.ME=null;if(!p.error&&!a.error)await sb.auth.signOut();return}
   window.ME={id:session.user.id,profile:p.data,admin:!!a.data};
-  listen();await loadNotes();
+  listen();loadNotes();
 }
 function listen(){
   if(channel)return;
@@ -99,12 +99,12 @@ async function paint(){
   if(TAB==='home'){
     const name=ME.profile?.full_name||L('مدیر','Manager');
     if(ME.admin){await dashboard(v);return}
-    const short=[['order','order','ثبت سفارش','New order'],['my','track','سفارش‌های من','My orders'],['messages','support','پشتیبانی','Support'],['messages','chat','کانال‌ها','Channels'],['list:service','grid','خدمات','Services'],['list:portfolio','image','نمونه‌کار','Portfolio'],['list:pricing','tag','تعرفه‌ها','Pricing'],['explore','explore','اکسپلور','Explore']];
+    const short=[['order','order','ثبت سفارش','New order'],['my','track','سفارش‌های من','My orders'],['messages','support','پشتیبانی','Support'],['messages','chat','کانال‌ها','Channels'],['list:service','grid','خدمات','Services'],['list:portfolio','image','نمونه‌کار','Portfolio'],['list:pricing','tag','تعرفه‌ها','Pricing'],['list:post','image','وبلاگ','Blog'],['explore','explore','اکسپلور','Explore']];
     v.innerHTML=`${title(L('سلام ','Hello ')+esc(name))}<div class="shortcuts">${short.map(s=>`<button type="button" class="glass" data-go="${s[0]}">${icon(s[1])}<span>${L(s[2],s[3])}</span></button>`).join('')}</div><div class="appads glass" hidden></div><h3>${L('اطلاعیه‌ها','Announcements')}</h3>${grid('announcement')}`;
     const slides=adSlides(),offer=appSlide(),box=$('.appads',v);if(offer)slides.push(offer);if(slides.length){box.hidden=false;carousel(box,slides)}
   }
   else if(TAB==='news')v.innerHTML=title(L('اطلاعیه‌ها','Announcements'))+grid('announcement');
-  else if(TAB==='list')v.innerHTML=title({service:L('خدمات','Services'),portfolio:L('نمونه‌کارها','Portfolio'),pricing:L('تعرفه‌ها','Pricing')}[SUB])+grid(SUB);
+  else if(TAB==='list')v.innerHTML=title({service:L('خدمات','Services'),portfolio:L('نمونه‌کارها','Portfolio'),pricing:L('تعرفه‌ها','Pricing'),post:L('وبلاگ','Blog')}[SUB])+grid(SUB);
   else if(TAB==='explore')v.innerHTML=title(L('اکسپلور','Explore'))+`<button type="button" class="btn" data-open="suggest">${L('پیشنهاد پرامپت','Suggest a prompt')}</button>`+grid('prompt');
   else if(TAB==='order'||TAB==='my'){
     v.innerHTML=title(L('سفارش‌ها','Orders'))+`<button type="button" class="btn" data-open="order">${L('ثبت سفارش تازه','New order')}</button> <div class="list"></div>`;
@@ -178,4 +178,5 @@ async function refreshChat(){
   rpc('mark_read',{p_room:c.id}).catch(()=>{});
 }
 addEventListener('hashchange',router);
+if(location.hash==='#app'){root.hidden=false;document.body.classList.add('in-app');root.innerHTML='<div class="boot"><img src="assets/logo-full.png" alt="AmirCore.AI"><i></i></div>';startMusic()}
 loadMe().finally(router);

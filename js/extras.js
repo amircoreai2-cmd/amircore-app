@@ -1,6 +1,6 @@
 /* adverts, app install, updates and small page helpers */
-const WEB_VERSION=8;
-const APK_LATEST=12;
+const WEB_VERSION=9;
+const APK_LATEST=13;
 const APK_URL='assets/amircore.apk?v='+APK_LATEST;
 const APK_UA=navigator.userAgent.match(/AmirCoreApp\/(\d+)\.(\d+)/);
 const IN_APK=!!APK_UA;
@@ -8,6 +8,9 @@ const APK_HAVE=APK_UA?+(APK_UA[1]+APK_UA[2]):0;
 const IS_IOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 const installed=matchMedia('(display-mode: standalone)').matches;
 let installPrompt=null,welcomed=false;
+/* the download button at the top: hidden inside the app itself */
+const dl=$('#dlBtn');dl.href=APK_URL;dl.hidden=IN_APK;
+dl.addEventListener('click',e=>{if(IS_IOS){e.preventDefault();say(L('در آیفون: در Safari دکمه اشتراک‌گذاری و سپس «Add to Home Screen» را بزنید.','On iPhone: in Safari tap Share, then “Add to Home Screen”.'))}});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
 
 const https=u=>/^https:\/\//.test(u||'')?u:'';

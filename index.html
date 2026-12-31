@@ -13,7 +13,7 @@
 <meta property="og:type" content="website"><meta property="og:title" content="AmirCore.AI"><meta property="og:description" content="تصویر، ویدئو، طراحی وب و راهکارهای هوش مصنوعی"><meta property="og:image" content="https://amircoreai2-cmd.github.io/amircore-app/assets/app-promo.webp"><meta property="og:url" content="https://amircoreai2-cmd.github.io/amircore-app/">
 <link rel="icon" href="assets/icon.png"><link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/site.css?v=8">
+<link rel="stylesheet" href="css/site.css?v=9">
 </head>
 <body class="fa">
 <main class="viewport">
@@ -22,10 +22,11 @@
     <a class="brand" href="#home"><img src="assets/logo.png" alt="AmirCore.AI"></a>
     <button class="menu" type="button" aria-label="menu" aria-expanded="false"><span></span><span></span><span></span></button>
     <b class="wordmark">AMIRCORE<em>.AI</em></b>
-    <nav class="nav"><a href="#home" data-fa="خانه" data-en="Home">خانه</a><a href="#services" data-fa="خدمات" data-en="Services">خدمات</a><a href="#explore" data-fa="اکسپلور" data-en="Explore">اکسپلور</a><a href="#pricing" data-fa="تعرفه‌ها" data-en="Pricing">تعرفه‌ها</a><a href="#track" data-fa="پیگیری" data-en="Track">پیگیری</a></nav>
+    <nav class="nav"><a href="#home" data-fa="خانه" data-en="Home">خانه</a><a href="#services" data-fa="خدمات" data-en="Services">خدمات</a><a href="#explore" data-fa="اکسپلور" data-en="Explore">اکسپلور</a><a href="#pricing" data-fa="تعرفه‌ها" data-en="Pricing">تعرفه‌ها</a><a href="#track" data-fa="پیگیری" data-en="Track">پیگیری</a><a href="#blog" data-fa="وبلاگ" data-en="Blog">وبلاگ</a></nav>
+    <a id="dlBtn" href="assets/amircore.apk?v=13" download="AmirCore.AI.apk" dir="ltr" lang="en" aria-label="Download the app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span>Download</span></a>
     <button id="langBtn" type="button" aria-label="language">EN</button>
     <button class="join" type="button" data-open="app"><span class="join-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.500-5 3.500-7 8-7s7.500 2 8 7"/></svg></span><span class="join-label" data-rtl data-fa="ورود به اپ امیرکور" data-en="Join us">ورود به اپ امیرکور</span></button>
-    <div class="menu-panel" aria-hidden="true"><a href="#home" data-fa="خانه" data-en="Home">خانه</a><a href="#services" data-fa="خدمات" data-en="Services">خدمات</a><a href="#explore" data-fa="اکسپلور" data-en="Explore">اکسپلور</a><a href="#pricing" data-fa="تعرفه‌ها" data-en="Pricing">تعرفه‌ها</a><a href="#track" data-fa="پیگیری" data-en="Track">پیگیری</a><a href="#about" data-fa="درباره ما" data-en="About">درباره ما</a><a href="#portfolio" data-fa="نمونه‌کارها" data-en="Portfolio">نمونه‌کارها</a><a href="#news" data-fa="اطلاعیه‌ها" data-en="News">اطلاعیه‌ها</a></div>
+    <div class="menu-panel" aria-hidden="true"><a href="#home" data-fa="خانه" data-en="Home">خانه</a><a href="#services" data-fa="خدمات" data-en="Services">خدمات</a><a href="#explore" data-fa="اکسپلور" data-en="Explore">اکسپلور</a><a href="#pricing" data-fa="تعرفه‌ها" data-en="Pricing">تعرفه‌ها</a><a href="#track" data-fa="پیگیری" data-en="Track">پیگیری</a><a href="#about" data-fa="درباره ما" data-en="About">درباره ما</a><a href="#portfolio" data-fa="نمونه‌کارها" data-en="Portfolio">نمونه‌کارها</a><a href="#news" data-fa="اطلاعیه‌ها" data-en="News">اطلاعیه‌ها</a><a href="#blog" data-fa="وبلاگ" data-en="Blog">وبلاگ</a></div>
   </header>
   <h1 class="headline" id="home">
     <span class="headline-line" data-rtl data-fa="ایده‌های شما، با قدرت" data-en="Your ideas, powered by">ایده‌های شما، با قدرت</span>
@@ -78,6 +79,8 @@
 
 <section class="sec" id="news"><div class="head reveal"><span data-rtl data-fa="تازه‌ها" data-en="News" class=eyebrow>تازه‌ها</span><h2 data-rtl data-fa="اطلاعیه‌ها" data-en="Announcements">اطلاعیه‌ها</h2><p data-rtl data-fa="خبرهای تازه AmirCore.AI" data-en="The latest from AmirCore.AI" class=lead>خبرهای تازه AmirCore.AI</p></div><div class="grid" data-list="announcement"></div></section>
 
+<section class="sec" id="latestPosts" hidden><div class="head reveal"><span class="eyebrow" data-rtl data-fa="وبلاگ" data-en="Blog">وبلاگ</span><h2 data-rtl data-fa="تازه‌ترین نوشته‌ها" data-en="Latest posts">تازه‌ترین نوشته‌ها</h2></div><div class="grid"></div><p class="allposts"><a class="btn" href="#blog" data-fa="همه نوشته‌ها" data-en="All posts">همه نوشته‌ها</a></p></section>
+
 <section class="sec" id="getapp"><div class="glass promo wide reveal" id="appPromo"></div></section>
 
 <section class="sec" id="faq"><div class="head reveal"><span class="eyebrow" data-rtl data-fa="پرسش‌ها" data-en="FAQ">پرسش‌ها</span><h2 data-rtl data-fa="پرسش‌های پرتکرار" data-en="Common questions">پرسش‌های پرتکرار</h2></div><div class="faq"><details class="glass reveal"><summary data-fa="چطور سفارش بدهم؟" data-en="How do I order?">چطور سفارش بدهم؟</summary><p data-rtl data-fa="دکمه «ثبت سفارش» را بزنید، فرم را پر کنید و کد پیگیری خود را نگه دارید." data-en="Tap “Place an order”, fill in the form and keep your tracking code.">دکمه «ثبت سفارش» را بزنید، فرم را پر کنید و کد پیگیری خود را نگه دارید.</p></details><details class="glass reveal"><summary data-fa="هزینه پروژه چقدر است؟" data-en="What does a project cost?">هزینه پروژه چقدر است؟</summary><p data-rtl data-fa="به نیاز پروژه بستگی دارد و پیش از شروع کار با شما توافق می‌شود." data-en="It depends on the project and is agreed with you before work starts.">به نیاز پروژه بستگی دارد و پیش از شروع کار با شما توافق می‌شود.</p></details><details class="glass reveal"><summary data-fa="فایل نهایی را کجا می‌گیرم؟" data-en="Where do I get my files?">فایل نهایی را کجا می‌گیرم؟</summary><p data-rtl data-fa="در اپ، بخش سفارش‌ها، یا با کد پیگیری در همین سایت." data-en="In the app under Orders, or with your tracking code on this site.">در اپ، بخش سفارش‌ها، یا با کد پیگیری در همین سایت.</p></details><details class="glass reveal"><summary data-fa="رمزم را فراموش کرده‌ام." data-en="I forgot my password.">رمزم را فراموش کرده‌ام.</summary><p data-rtl data-fa="از دکمه پشتیبان پیام بدهید تا پس از تأیید شماره، رمز تازه دریافت کنید." data-en="Message support; after your number is checked you get a new password.">از دکمه پشتیبان پیام بدهید تا پس از تأیید شماره، رمز تازه دریافت کنید.</p></details><details class="glass reveal"><summary data-fa="برنامه روی آیفون هم نصب می‌شود؟" data-en="Does it work on iPhone?">برنامه روی آیفون هم نصب می‌شود؟</summary><p data-rtl data-fa="فایل APK برای اندروید است. در آیفون از Safari گزینه «Add to Home Screen» را بزنید." data-en="The APK is for Android. On iPhone use “Add to Home Screen” in Safari.">فایل APK برای اندروید است. در آیفون از Safari گزینه «Add to Home Screen» را بزنید.</p></details></div></section>
@@ -87,7 +90,7 @@
 </div>
 <footer>
 <div class="foot"><div><img src="assets/logo.png" alt="" width="44" height="36"><b dir="ltr">AmirCore.AI</b><p data-rtl data-fa="طراحی وب، محتوای هوشمند و اتوماسیون" data-en="Web design, AI content and automation">طراحی وب، محتوای هوشمند و اتوماسیون</p></div>
-<nav><b data-rtl data-fa="دسترسی سریع" data-en="Quick links">دسترسی سریع</b><a href="#services" data-fa="خدمات" data-en="Services">خدمات</a><a href="#portfolio" data-fa="نمونه‌کارها" data-en="Portfolio">نمونه‌کارها</a><a href="#pricing" data-fa="تعرفه‌ها" data-en="Pricing">تعرفه‌ها</a></nav>
+<nav><b data-rtl data-fa="دسترسی سریع" data-en="Quick links">دسترسی سریع</b><a href="#services" data-fa="خدمات" data-en="Services">خدمات</a><a href="#portfolio" data-fa="نمونه‌کارها" data-en="Portfolio">نمونه‌کارها</a><a href="#pricing" data-fa="تعرفه‌ها" data-en="Pricing">تعرفه‌ها</a><a href="#blog" data-fa="وبلاگ" data-en="Blog">وبلاگ</a></nav>
 <nav><b data-rtl data-fa="پشتیبانی" data-en="Support">پشتیبانی</b><button type="button" data-open="support" data-fa="ارسال پیام" data-en="Send a message">ارسال پیام</button><button type="button" data-open="track" data-fa="پیگیری با کد" data-en="Track with a code">پیگیری با کد</button><button type="button" data-open="app" data-fa="ورود به اپ" data-en="Enter the app">ورود به اپ</button></nav>
 <nav><b data-rtl data-fa="قوانین" data-en="Legal">قوانین</b><button type="button" data-open="terms" data-fa="شرایط استفاده" data-en="Terms of use">شرایط استفاده</button><button type="button" data-open="privacy" data-fa="حریم خصوصی" data-en="Privacy policy">حریم خصوصی</button><a href="#" data-social="instagram" data-fa="اینستاگرام" data-en="Instagram">اینستاگرام</a></nav></div>
 <p data-rtl data-fa="AmirCore.AI برند بین‌المللی فناوری هوش مصنوعی برای خلق تصویر، ویدئو، انیمیشن، طراحی وب، مهندسی پرامپت و راهکارهای دیجیتال هوشمند است." data-en="AmirCore.AI is an international artificial intelligence technology brand for creating images, video and animation, web design, prompt engineering and smart digital solutions." class="rights">AmirCore.AI برند بین‌المللی فناوری هوش مصنوعی برای خلق تصویر، ویدئو، انیمیشن، طراحی وب، مهندسی پرامپت و راهکارهای دیجیتال هوشمند است.</p>
@@ -96,18 +99,20 @@
 </div>
 <button class="fab" type="button" data-open="app" aria-label="ورود یا ثبت‌نام در اپ"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16 3C8.800 3 3 8.100 3 14.500c0 3.600 1.900 6.800 4.800 8.900L7 29l6.200-3.300c.9.200 1.800.300 2.800.300 7.200 0 13-5.100 13-11.500S23.200 3 16 3z"/><g fill="none" stroke="#5a2bd0" stroke-width="2.200" stroke-linecap="round"><path d="M11 12v2M21 12v2M11.500 18c2.500 2.600 6.500 2.600 9 0"/></g></svg><span data-rtl data-fa="ورود / ثبت‌نام" data-en="Log in / Sign up">ورود / ثبت‌نام</span></button>
 <div class="progress" id="progress" aria-hidden="true"></div><button type="button" class="totop" id="toTop" aria-label="top">↑</button>
+<section id="blogPage" class="page" hidden></section>
 <div id="app" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script defer src="js/supabase.js?v=8"></script>
-<script defer src="js/core.js?v=8"></script>
-<script defer src="js/robot.js?v=8"></script>
-<script defer src="js/pay.js?v=8"></script>
-<script defer src="js/site.js?v=8"></script>
-<script defer src="js/assistant.js?v=8"></script>
-<script defer src="js/extras.js?v=8"></script>
-<script defer src="js/translate.js?v=8"></script>
-<script defer src="js/backup.js?v=8b"></script>
-<script defer src="js/admin.js?v=8"></script>
-<script defer src="js/app.js?v=8"></script>
+<script defer src="js/supabase.js?v=9"></script>
+<script defer src="js/core.js?v=9"></script>
+<script defer src="js/robot.js?v=9"></script>
+<script defer src="js/pay.js?v=9"></script>
+<script defer src="js/site.js?v=9"></script>
+<script defer src="js/blog.js?v=9"></script>
+<script defer src="js/assistant.js?v=9"></script>
+<script defer src="js/extras.js?v=9"></script>
+<script defer src="js/translate.js?v=9"></script>
+<script defer src="js/backup.js?v=9"></script>
+<script defer src="js/admin.js?v=9"></script>
+<script defer src="js/app.js?v=9"></script>
 </body>
 </html>

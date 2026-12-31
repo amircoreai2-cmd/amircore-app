@@ -1,5 +1,5 @@
 /* manager panel (Persian). Every action here is also enforced by database rules. */
-const ADMIN=[['content:ad','تبلیغات'],['content:announcement','اطلاعیه‌ها'],['content:service','خدمات'],['content:pricing','تعرفه‌ها'],['content:portfolio','نمونه‌کار'],['content:prompt','پرامپت‌ها'],['orders','سفارش‌ها'],['tickets','تیکت‌ها'],['chats','گفتگوها'],['rooms','کانال و گروه'],['suggestions','پیشنهادها'],['users','کاربران'],['settings','تنظیمات']];
+const ADMIN=[['content:ad','تبلیغات'],['content:announcement','اطلاعیه‌ها'],['content:post','وبلاگ'],['content:service','خدمات'],['content:pricing','تعرفه‌ها'],['content:portfolio','نمونه‌کار'],['content:prompt','پرامپت‌ها'],['orders','سفارش‌ها'],['tickets','تیکت‌ها'],['chats','گفتگوها'],['rooms','کانال و گروه'],['suggestions','پیشنهادها'],['users','کاربران'],['settings','تنظیمات']];
 const ok=r=>{if(r.error)throw r.error;return r.data};
 const run=fn=>async(...a)=>{try{await fn(...a)}catch(e){console.warn(e);say(errText(e))}};
 const opts=(sel)=>Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v[0]}</option>`).join('');
@@ -37,13 +37,16 @@ const PANEL={
   l.innerHTML=`<button type="button" class="btn" data-new>افزودن</button>`+(rows.map(r=>`<article class="row glass"><span>${esc(r.title_fa||r.title_en)}${r.published?'':' (پنهان)'}</span><button type="button" class="link" data-edit="${r.id}">ویرایش</button><button type="button" class="link danger" data-del="${r.id}">حذف</button></article>`).join('')||none);
   const edit=r=>modal(r.id?'ویرایش':'مورد تازه',`<form class="form">
     <label><span>عنوان فارسی</span><input name="title_fa" value="${esc(r.title_fa)}" required></label><label><span>عنوان انگلیسی (خالی = ترجمه خودکار)</span><input name="title_en" dir="ltr" value="${esc(r.title_en)}"></label>
-    <label><span>${kind==='prompt'?'متن پرامپت':'متن فارسی'}</span><textarea name="body_fa" rows="4" dir="auto">${esc(r.body_fa)}</textarea></label><label><span>متن انگلیسی (خالی = ترجمه خودکار)</span><textarea name="body_en" rows="4" dir="ltr">${esc(r.body_en)}</textarea></label>
+    <label><span>${kind==='prompt'?'متن پرامپت':'متن فارسی'}</span><textarea name="body_fa" rows="${kind==='post'?12:4}" dir="auto">${esc(r.body_fa)}</textarea></label><label><span>متن انگلیسی (خالی = ترجمه خودکار)</span><textarea name="body_en" rows="${kind==='post'?8:4}" dir="ltr">${esc(r.body_en)}</textarea></label>
     ${kind==='pricing'?`<label><span>قیمت تومان (خالی = تماس بگیرید)</span><input name="price_toman" type="number" min="0" value="${r.price_toman??''}"></label><label><span>قیمت دلار</span><input name="price_usd" type="number" min="0" step="0.01" value="${r.price_usd??''}"></label>`:''}
     ${kind==='ad'?`<label><span>لینک دکمه «مشاهده» (اختیاری)</span><input name="link_url" type="url" dir="ltr" maxlength="500" pattern="https://.*" placeholder="https://" value="${esc(r.link_url)}"></label>
     <label><span>فایل برای دانلود کاربران (حداکثر ۵۰ مگابایت؛ برای همه قابل دریافت است)</span><input name="attach" type="file"></label>
     ${r.file_url?`<label class="check"><input type="checkbox" name="nofile"> حذف فایل فعلی (<bdi>${esc(r.file_name)}</bdi>)</label>`:''}`:''}
     <label><span>تصویر (حداکثر ۵ مگابایت)</span><input name="file" type="file" accept="image/png,image/jpeg,image/webp"></label>
     ${r.image_url?'<label class="check"><input type="checkbox" name="noimg"> حذف تصویر فعلی</label>':''}
+    ${kind==='post'?`<p class="note">نشانی‌هایی که در متن می‌نویسید (با https:// یا www.) خودکار لینک می‌شوند.</p>
+    <label><span>عکس‌های بیشتر داخل نوشته (تا ۸ عکس)</span><input name="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+    ${(r.gallery||[]).length?`<label class="check"><input type="checkbox" name="nophotos"> حذف ${num(r.gallery.length)} عکس داخل نوشته</label>`:''}`:''}
     <label><span>ترتیب نمایش</span><input name="sort" type="number" value="${r.sort??0}"></label>
     <label class="check"><input type="checkbox" name="published" ${r.published===false?'':'checked'}> نمایش روی سایت</label>${btn('ذخیره')}</form>`,b=>onSubmit($('form',b),async(d,f)=>{
     say('در حال ذخیره…');
@@ -51,7 +54,13 @@ const PANEL={
     if(kind==='pricing'){row.price_toman=d.price_toman===''?null:+d.price_toman;row.price_usd=d.price_usd===''?null:+d.price_usd}
     if(d.noimg)row.image_url=null;
     let file=f.file.files[0];
-    if(file){file=await shrink(file);const path=`${kind}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${file.type.split('/')[1]}`;ok(await sb.storage.from('media').upload(path,file,{contentType:file.type}));row.image_url=sb.storage.from('media').getPublicUrl(path).data.publicUrl}
+    const upload=async f=>{f=await shrink(f);const path=`${kind}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${f.type.split('/')[1]}`;ok(await sb.storage.from('media').upload(path,f,{contentType:f.type}));return sb.storage.from('media').getPublicUrl(path).data.publicUrl};
+    if(file)row.image_url=await upload(file);
+    if(kind==='post'){
+      const more=[...f.photos.files],keep=d.nophotos?[]:r.gallery||[];
+      if(keep.length+more.length>8)return say('حداکثر ۸ عکس داخل هر نوشته');
+      for(const x of more)keep.push(await upload(x));
+      row.gallery=keep}
     if(kind==='ad'){
       row.link_url=d.link_url||null;
       if(d.nofile){row.file_url=null;row.file_name=null}
@@ -167,7 +176,7 @@ ${btn('ذخیره')}</form>`;
     <label><span>فایل راهنما: عکس، ویدئو یا PDF (حداکثر ۵۰ مگابایت)</span><input name="file" type="file" accept="image/*,video/mp4,application/pdf"></label>
     ${pi.file_url?`<label class="check"><input type="checkbox" name="nofile"> حذف فایل فعلی (<bdi>${esc(pi.file_name)}</bdi>)</label>`:''}${btn('ذخیره راهنمای پرداخت')}</form>
     <div class="card glass form"><h3>ترجمه متن‌های قبلی</h3><button type="button" class="btn ghostbtn" data-trall>ترجمه متن‌هایی که انگلیسی ندارند</button></div>
-    <div class="card glass form"><h3>پشتیبان‌گیری کامل</h3><p class="note">یک فایل ZIP با خود عکس‌ها، ویدئوها، پروژه‌ها، فیش‌ها، موسیقی و جدول اطلاعات. خصوصی است؛ جای امن نگه دارید.</p><button type="button" class="btn" data-backup>دانلود پشتیبان کامل (ZIP)</button><p class="note" data-prog></p></div>`);
+    <div class="card glass form"><h3>پشتیبان‌گیری</h3><p class="note">«گزارش کامل» یک فایل است که با لمس باز می‌شود و همه چیز را مرتب زیر هم نشان می‌دهد. «ZIP» همان گزارش به‌همراه خود فایل‌هاست. هر دو خصوصی‌اند.</p><button type="button" class="btn" data-backup="page">دانلود گزارش کامل (یک فایل)</button><button type="button" class="btn ghostbtn" data-backup="zip">دانلود فایل‌ها (ZIP)</button><p class="note" data-prog></p></div>`);
   onSubmit($('[data-payform]',l),async(d,f)=>{
     say('در حال ذخیره…');
     const row={id:1,text_fa:d.text_fa,text_en:await autoEn(d.text_fa,d.text_en,pi.text_fa,pi.text_en),file_url:pi.file_url||null,file_name:pi.file_name||null};
@@ -186,15 +195,14 @@ ${btn('ذخیره')}</form>`;
       for(const k of ['title','body']){const fa=c[k+'_fa'];if(fa&&!c[k+'_en']&&HAS_FA.test(fa))patch[k+'_en']=await translateFa(fa)}
       if(Object.keys(patch).length){ok(await sb.from('content').update(patch).eq('id',c.id));n++}}
     say(num(n)+' مورد ترجمه شد');loadContent()});
-  const bb=$('[data-backup]',l);
-  bb.onclick=run(async()=>{
+  $$('[data-backup]',l).forEach(bb=>bb.onclick=run(async()=>{
     if(IN_APK)return say('برای پشتیبان‌گیری، سایت را در مرورگر باز کنید.');
-    const prog=$('[data-prog]',l);bb.disabled=true;
-    try{const {blob,failed}=await fullBackup(t=>prog.textContent=t);
-      const x=document.createElement('a');x.href=URL.createObjectURL(blob);x.download=`amircore-backup-${new Date().toISOString().slice(0,10)}.zip`;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(x.href),60000);
-      prog.textContent=failed?`آماده شد؛ ${num(failed)} فایل دریافت نشد (فهرستش داخل ZIP است).`:'پشتیبان آماده شد.';
-    }finally{bb.disabled=false}
-  });
+    const prog=$('[data-prog]',l),one=bb.dataset.backup==='page';$$('[data-backup]',l).forEach(x=>x.disabled=true);
+    try{const {blob,failed,skipped}=await fullBackup(t=>prog.textContent=t,one);
+      const x=document.createElement('a');x.href=URL.createObjectURL(blob);x.download=`amircore-backup-${new Date().toISOString().slice(0,10)}.${one?'html':'zip'}`;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(x.href),60000);
+      prog.textContent='پشتیبان آماده شد.'+(failed?` ${num(failed)} فایل دریافت نشد.`:'')+(skipped?` ${num(skipped)} فایل بزرگ فقط در ZIP می‌آید.`:'');
+    }finally{$$('[data-backup]',l).forEach(x=>x.disabled=false)}
+  }));
   onSubmit($('form',l),async d=>{say('در حال ذخیره…');d.about_en=await autoEn(d.about_fa,d.about_en,s.about_fa,s.about_en);ok(await sb.from('settings').upsert(Object.entries(d).map(([key,value])=>({key,value}))));say('ذخیره شد');loadContent();paint()});
  }
 };

@@ -28,12 +28,16 @@ const CARD={
  prompt:i=>`<article class="card glass">${pic(i)}<h3>${esc(tx(i,'title'))}</h3><p class="prompt" dir="auto">${esc(tx(i,'body'))}</p><div class="reacts"><button type="button" class="btn ghostbtn" data-copy="${i.id}">${L('کپی پرامپت','Copy prompt')}</button>${reactBtn(i,1,'heart')}</div></article>`,
  announcement:i=>`<article class="card glass">${pic(i)}<small>${fmtDate(i.created_at)}</small><h3>${esc(tx(i,'title'))}</h3><p>${linkify(tx(i,'body'))}</p></article>`
 };
-const EMPTY={portfolio:['نمونه‌کارها به‌زودی اینجا قرار می‌گیرند.','Work samples are coming soon.']};
-function cards(kind){const l=ITEMS.filter(i=>i.kind===kind);if(kind==='announcement')l.sort((a,b)=>b.id-a.id);
+const PHOTOS=i=>(i.gallery||[]).filter(u=>/^https:\/\//.test(u));
+CARD.post=i=>{const t=tx(i,'body').replace(/\s+/g,' ');return `<article class="card glass post" data-post="${i.id}" role="button" tabindex="0">${pic(i)}<small>${fmtDate(i.created_at)}</small><h3 dir="auto">${esc(tx(i,'title'))}</h3><p dir="auto">${esc(t.length>130?t.slice(0,130)+'…':t)}</p><span class="more">${L('ادامه مطلب','Read more')}</span></article>`};
+const EMPTY={post:['نوشته‌های وبلاگ به‌زودی اینجا قرار می‌گیرند.','Blog posts are coming soon.'],portfolio:['نمونه‌کارها به‌زودی اینجا قرار می‌گیرند.','Work samples are coming soon.']};
+function cards(kind){const l=ITEMS.filter(i=>i.kind===kind);if(kind==='announcement'||kind==='post')l.sort((a,b)=>b.id-a.id);
   return l.length?l.map(CARD[kind]).join(''):`<p class="empty">${L(...(EMPTY[kind]||['هنوز موردی ثبت نشده است.','Nothing here yet.']))}</p>`}
 function renderSite(){
   $$('[data-list]').forEach(e=>e.innerHTML=cards(e.dataset.list));
   window.renderPromos&&window.renderPromos();
+  window.renderBlog&&window.renderBlog();
+  $('#latestPosts').hidden=!ITEMS.some(i=>i.kind==='post');$('#latestPosts .grid').innerHTML=ITEMS.filter(i=>i.kind==='post').sort((a,b)=>b.id-a.id).slice(0,3).map(CARD.post).join('');
   $('#aboutText').textContent=SETTINGS['about_'+LANG]||'';
   const urls={instagram:'https://instagram.com/'};
   $$('[data-social]').forEach(a=>{const v=(SETTINGS[a.dataset.social]||'').trim();a.dataset.href=v?(/^https:\/\//.test(v)?v:urls[a.dataset.social]+v.replace(/^@/,'')):''});
@@ -117,8 +121,14 @@ function nextTrack(){setTrack(track+1);wantMusic=true;store.set('music','on');pl
 setTrack(track);
 audio.addEventListener('ended',()=>{setTrack(track+1);playMusic()});
 ['play','pause'].forEach(ev=>audio.addEventListener(ev,()=>$$('[data-music=toggle]').forEach(b=>{b.classList.toggle('active',!audio.paused);b.setAttribute('aria-pressed',!audio.paused)})));
-const firstGesture=e=>{if(e.target.closest?.('[data-music]'))return;['pointerdown','keydown'].forEach(n=>removeEventListener(n,firstGesture,true));if(wantMusic&&audio.paused)playMusic()};
-['pointerdown','keydown'].forEach(n=>addEventListener(n,firstGesture,true));
+/* phones refuse sound until the visitor touches the page; a finger counts when it lifts (pointerup/touchend/click),
+   so keep listening until the music has really started */
+const UNLOCK=['pointerup','touchend','click','keydown'];
+const unlock=e=>{const stop=()=>UNLOCK.forEach(n=>removeEventListener(n,unlock,true));
+  if(!wantMusic||!audio.paused)return stop();
+  if(e.target.closest?.('[data-music]'))return;
+  audio.play().then(stop,()=>{})};
+UNLOCK.forEach(n=>addEventListener(n,unlock,true));
 if(wantMusic)playMusic();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-music]');if(b)b.dataset.music==='next'?nextTrack():toggleMusic()});
 
@@ -132,7 +142,7 @@ const stage=$('#stage'),burger=$('.menu'),panel=$('.menu-panel');
 const setMenu=o=>{stage.classList.toggle('menu-open',o);burger.setAttribute('aria-expanded',o);panel.setAttribute('aria-hidden',!o)};
 burger.addEventListener('click',()=>setMenu(!stage.classList.contains('menu-open')));
 document.addEventListener('pointerdown',e=>{if(!panel.contains(e.target)&&!burger.contains(e.target))setMenu(false)},true);
-$$('.nav a,.menu-panel a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();setMenu(false);$(a.getAttribute('href')).scrollIntoView({behavior:'smooth'})}));
+$$('.nav a,.menu-panel a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();setMenu(false);if(a.hash==='#blog'){location.hash='blog';return}$(a.getAttribute('href')).scrollIntoView({behavior:'smooth'})}));
 const PHONE=matchMedia('(max-width:520px) and (orientation:portrait)');
 function layout(){
   if(PHONE.matches){stage.classList.remove('is-mobile','is-fit');stage.classList.add('is-phone','nav-compact');stage.style.width=stage.style.height=stage.style.transform='';stage.style.removeProperty('--hf');return}
@@ -153,7 +163,7 @@ applyLang();cachedContent();loadContent();
 
 /* template avatars come from a remote host; show a drawn icon if it cannot be reached */
 $$('.face img').forEach(im=>{const fail=()=>{im.parentNode.innerHTML=icon(im.parentNode.dataset.icon)};im.complete&&!im.naturalWidth?fail():im.addEventListener('error',fail)});
-$$('footer a[href^="#"]:not([data-social])').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();$(a.getAttribute('href')).scrollIntoView({behavior:'smooth'})}));
+$$('footer a[href^="#"]:not([data-social]):not([href="#blog"])').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();$(a.getAttribute('href')).scrollIntoView({behavior:'smooth'})}));
 
 /* reveal on scroll */
 const seeing=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');seeing.unobserve(x.target)}}),{rootMargin:'0px 0px -8% 0px'});
