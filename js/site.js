@@ -122,13 +122,15 @@ document.addEventListener('click',async e=>{
 
 /* music: random first track, then loops through all */
 const TRACKS=['Digital Identity','Digital Dawn','Broadening Horizons','Bright Studio Plucks'];
-const audio=new Audio();audio.preload='none';let track=Math.random()*4|0,wantMusic=store.get('music')!=='off';
-function setTrack(i){track=(i+4)%4;audio.src=`assets/audio/${track+1}.mp3`;$('#trackName').textContent=TRACKS[track]}
+/* switching the music off lasts for this visit only; the next visit starts with music again */
+function quiet(v){try{if(v)sessionStorage.setItem('music',v);return sessionStorage.getItem('music')}catch(e){return null}}
+const audio=new Audio();audio.preload='auto';let track=Math.random()*4|0,wantMusic=quiet()!=='off';
+function setTrack(i){track=(i+4)%4;audio.src=`assets/audio/${track+1}.mp3?v=2`;$('#trackName').textContent=TRACKS[track]}
 function playMusic(){audio.play().catch(()=>{})}
-function toggleMusic(){if(audio.paused){wantMusic=true;playMusic()}else{wantMusic=false;audio.pause()}store.set('music',wantMusic?'on':'off')}
+function toggleMusic(){if(audio.paused){wantMusic=true;playMusic()}else{wantMusic=false;audio.pause()}quiet(wantMusic?'on':'off')}
 /* entering the app always starts the music; the button in the app bar stops it */
 function startMusic(){wantMusic=true;if(audio.paused)playMusic()}
-function nextTrack(){setTrack(track+1);wantMusic=true;store.set('music','on');playMusic()}
+function nextTrack(){setTrack(track+1);wantMusic=true;quiet('on');playMusic()}
 setTrack(track);
 audio.addEventListener('ended',()=>{setTrack(track+1);playMusic()});
 ['play','pause'].forEach(ev=>audio.addEventListener(ev,()=>$$('[data-music=toggle]').forEach(b=>{b.classList.toggle('active',!audio.paused);b.setAttribute('aria-pressed',!audio.paused)})));
@@ -140,7 +142,15 @@ const unlock=e=>{const stop=()=>UNLOCK.forEach(n=>removeEventListener(n,unlock,t
   if(e.target.closest?.('[data-music]'))return;
   audio.play().then(stop,()=>{})};
 UNLOCK.forEach(n=>addEventListener(n,unlock,true));
-if(wantMusic)playMusic();
+/* a web browser only allows sound after a touch. If it refuses, greet the visitor with one tap that starts the music.
+   (the installed app is allowed to play straight away) */
+function entryGate(){
+  const g=document.createElement('button');g.type='button';g.className='gate';
+  g.innerHTML=`<img src="assets/logo-full.png" alt="AmirCore.AI"><span>${L('ورود','Enter')}</span><small>${L('برای ورود همراه با موسیقی لمس کنید','Tap to enter with music')}</small>`;
+  g.onclick=()=>{if(wantMusic&&audio.paused)playMusic();g.remove()};
+  document.body.appendChild(g);
+}
+if(wantMusic)audio.play().catch(e=>{if(e.name==='NotAllowedError'&&!/AmirCoreApp/.test(navigator.userAgent))entryGate()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-music]');if(b)b.dataset.music==='next'?nextTrack():toggleMusic()});
 
 /* tracking search bar */

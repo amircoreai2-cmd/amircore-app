@@ -5,7 +5,9 @@ let TAB='home',SUB='',chat=null,back=null,NOTES=[],channel=null,pollTimer=null;
 
 /* who is signed in is remembered on the device, so the app opens at once and is checked in the background
    (this only decides what is drawn; the database enforces every permission itself) */
-const forgetMe=()=>store.set('me','');
+const forgetMe=()=>{store.set('me','');try{Object.keys(localStorage).filter(k=>k.startsWith('c:')).forEach(k=>localStorage.removeItem(k))}catch(e){}};
+const keep=(k,v)=>store.set(`c:${ME.id}:${k}`,JSON.stringify(v));
+const kept=k=>{try{return JSON.parse(store.get(`c:${ME.id}:${k}`)||'null')}catch(e){return null}};
 async function checkMe(id){
   const [p,a]=await Promise.all([sb.from('profiles').select('*').eq('id',id).maybeSingle(),sb.from('admins').select('user_id').eq('user_id',id).maybeSingle()]);
   if(p.data?.suspended){window.ME=null;forgetMe();await sb.auth.signOut();say(errText('suspended'));return}
@@ -83,7 +85,7 @@ function renderAuth(mode){
     // the brand manager signs in with an e-mail address, everyone else with a phone number
     const email=id.includes('@')?id:`p${id}@users.amircoreai2-cmd.github.io`;
     const {error}=await sb.auth.signInWithPassword({email,password:d.password});if(error)throw error;
-    await loadMe();TAB='home';SUB='';render();
+    await loadMe();TAB='home';SUB='';render();warm();
     if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
   });
 }
@@ -147,6 +149,8 @@ async function paintMessages(v){
   back=()=>paint();
   v.innerHTML=title(L('پیام‌ها','Messages'))+`<div class="list">${MEMO['rooms'+SUB+LANG]||'<p class="empty">…</p>'}</div>`;
   const l=$('.list',v);
+  const open=b=>async()=>{try{openChat(b.dataset.kind?await roomOf(b.dataset.kind):+b.dataset.room,v)}catch(e){say(errText(e))}};
+  $$('.conv',l).forEach(b=>b.onclick=open(b));
   try{
     const {data,error}=await newest(sb.from('rooms').select('*, messages(body,sender,created_at), members(user_id,last_read_at)'));if(error)throw error;
     if(!l.isConnected||chat)return;
@@ -158,13 +162,25 @@ async function paintMessages(v){
       +`<h3>${L('کانال‌ها و گروه‌ها','Channels and groups')}</h3>`
       +(rooms.map(r=>{const i=info(r);return row(`data-room="${r.id}"`,esc(r.title.slice(0,1)),esc(r.title),i.prev||(r.kind==='channel'?L('کانال','Channel'):L('گروه','Group')),i.time,i.dot)}).join('')||`<p class="empty">${L('با لینک دعوت می‌توانید عضو کانال یا گروه شوید.','Join a channel or group with an invite link.')}</p>`);
     MEMO['rooms'+SUB+LANG]=l.innerHTML;
-    $$('.conv',l).forEach(b=>b.onclick=async()=>{try{openChat(b.dataset.kind?await rpc('open_room',{p_kind:b.dataset.kind}):+b.dataset.room,v)}catch(e){say(errText(e))}});
+    for(const r of data){const {messages,members,...room}=r;keep('room'+r.id,room);if(['direct','support'].includes(r.kind)&&r.owner===ME.id)keep('rid'+r.kind,r.id)}
+    $$('.conv',l).forEach(b=>b.onclick=open(b));
   }catch(e){say(errText(e))}
 }
+// fetch the user's conversations in one request right after entry, so a chat opens without waiting
+async function warm(){
+  if(!window.ME||ME.admin)return;
+  try{const {data}=await sb.from('rooms').select('*, messages(*)').order('id',{referencedTable:'messages',ascending:false}).limit(40,{referencedTable:'messages'}).limit(20);
+    for(const {messages,members,...room} of data||[]){keep('room'+room.id,room);if(['direct','support'].includes(room.kind)&&room.owner===ME.id)keep('rid'+room.kind,room.id);
+      if(messages?.length)keep('msgs'+room.id,messages.slice().reverse())}
+  }catch(e){}
+}
+async function roomOf(kind){let id=kept('rid'+kind);if(!id){id=await rpc('open_room',{p_kind:kind});keep('rid'+kind,id)}return id}
 /* chat view, shared by users and the manager */
 async function openChat(id,host){
   host=host||view();
-  const {data:room}=await sb.from('rooms').select('*').eq('id',id).maybeSingle();
+  const load=()=>sb.from('rooms').select('*').eq('id',id).maybeSingle().then(({data})=>{if(data)keep('room'+id,data);return data});
+  let room=kept('room'+id);
+  if(room)load().catch(()=>{});else{host.innerHTML='<div class="boot"><i></i></div>';room=await load()}
   if(!room)return say(errText('invalid'));
   const post=ME.admin||['direct','support'].includes(room.kind)||room.members_can_post;
   const name=room.kind==='direct'?L('گفتگو با مدیر','Manager'):room.kind==='support'?L('پشتیبانی','Support'):room.title;
@@ -184,7 +200,8 @@ async function openChat(id,host){
         if(error){say(errText(error));if(!box.value)box.value=body;draw(c);return}
         addMessages(c,[data])}).catch(err=>{c.pending=c.pending.filter(x=>x!==mine);if(!box.value)box.value=body;draw(c);say(errText(err))})});
     box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();f.requestSubmit()}})}
-  await refreshChat();
+  c.list=kept('msgs'+id)||[];if(c.list.length)draw(c);
+  await refreshChat().catch(()=>{});
   // in case the live connection is blocked on the user's network, ask for newer messages every few seconds
   let tick=0;
   const poll=async()=>{if(chat!==c||!c.el.isConnected)return;
@@ -214,18 +231,22 @@ function draw(c){
   if(html===c.last)return;
   const bottom=!c.last||c.el.scrollHeight-c.el.scrollTop-c.el.clientHeight<80||all.at(-1)?.sender===ME.id;
   c.last=html;c.el.innerHTML=html;if(bottom)c.el.scrollTop=c.el.scrollHeight;
+  if(c.list.length)keep('msgs'+c.id,c.list.slice(-40));
 }
 async function refreshChat(){
   const c=chat;if(!c||!c.el.isConnected)return;
   const [m,r]=await Promise.all([sb.from('messages').select('*').eq('room_id',c.id).order('id',{ascending:false}).limit(200),
     ME.admin?sb.from('members').select('user_id,last_read_at').eq('room_id',c.id):sb.from('rooms').select('admin_read_at').eq('id',c.id).maybeSingle()]);
   if(!m.data||chat!==c)return;
-  const first=!c.list.length,newest=m.data[0]?.id||0,later=c.list.filter(x=>x.id>newest);
+  const first=!c.marked;c.marked=true;const newest=m.data[0]?.id||0,later=c.list.filter(x=>x.id>newest);
   c.list=m.data.reverse().concat(later);
   c.seenAt=['direct','support'].includes(c.room.kind)?(ME.admin?r.data?.find(x=>x.user_id===c.room.owner)?.last_read_at:r.data?.admin_read_at):null;
   draw(c);await names(c);
   if(first)rpc('mark_read',{p_room:c.id}).catch(()=>{});
 }
 addEventListener('hashchange',router);
-if(location.hash==='#app'){root.hidden=false;document.body.classList.add('in-app');root.innerHTML='<div class="boot"><img src="assets/logo-full.png" alt="AmirCore.AI"><i></i></div>';startMusic()}
-loadMe().finally(router);
+if(location.hash==='#app'){root.hidden=false;document.body.classList.add('in-app');startMusic();
+  let me=null;try{me=JSON.parse(store.get('me')||'null')}catch(e){}
+  if(me){window.ME=me;render()}else root.innerHTML='<div class="boot"><img src="assets/logo-full.png" alt="AmirCore.AI"><i></i></div>'}
+const early=!!window.ME;
+loadMe().finally(()=>{warm();if(early&&window.ME&&location.hash==='#app')return;router()});

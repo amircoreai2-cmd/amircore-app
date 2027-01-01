@@ -7,12 +7,12 @@ const reload=()=>{paint();loadContent()};
 
 async function dashboard(v){
   const count=(t,f)=>{let q=sb.from(t).select('*',{count:'exact',head:true});return (f?f(q):q).then(r=>r.count||0)};
-  v.innerHTML=`<h2>پیشخوان مدیریت</h2><div class="stats"></div><h3>تازه‌ترین رویدادها</h3><div class="list"></div>`;
+  v.innerHTML=`<h2>پیشخوان مدیریت</h2><div class="stats">${MEMO.stats||''}</div><h3>تازه‌ترین رویدادها</h3><div class="list"></div>`;
   const items=[['admin:orders','order','سفارش در انتظار',count('orders',q=>q.eq('status','open'))],['admin:tickets','support','تیکت در انتظار',count('tickets',q=>q.eq('status','open'))],
     ['admin:users','user','کاربر',count('profiles')],['admin:suggestions','explore','پیشنهاد تازه',count('suggestions',q=>q.eq('status','new'))]];
   const n=await Promise.all(items.map(i=>i[3]));
   const s=$('.stats',v);if(!s)return;
-  s.innerHTML=items.map((i,k)=>`<button type="button" class="glass" data-go="${i[0]}">${icon(i[1])}<b>${num(n[k])}</b><span>${i[2]}</span></button>`).join('');
+  s.innerHTML=items.map((i,k)=>`<button type="button" class="glass" data-go="${i[0]}">${icon(i[1])}<b>${num(n[k])}</b><span>${i[2]}</span></button>`).join('');MEMO.stats=s.innerHTML;
   $('.list',v).innerHTML=NOTES.slice(0,8).map(x=>`<article class="row glass"><span>${esc(noteText(x))}</span><small>${fmtDate(x.created_at)}</small></article>`).join('')||none;
 }
 const dropPromo=url=>sb.storage.from('promos').remove([url.split('/promos/')[1]]);
@@ -26,9 +26,10 @@ const search=(l,ph)=>{const i=$('input.search',l);i.oninput=()=>{const q=toEnDig
 
 async function paintAdmin(v){
   const sec=SUB||'content/ad';
-  v.innerHTML=`<h2>پنل مدیریت</h2><div class="chips">${ADMIN.map(a=>`<button type="button" data-go="admin:${a[0].replace(':','/')}" class="${sec===a[0].replace(':','/')?'on':''}">${a[1]}</button>`).join('')}</div><div class="list"><p class="empty">…</p></div>`;
+  v.innerHTML=`<h2>پنل مدیریت</h2><div class="chips">${ADMIN.map(a=>`<button type="button" data-go="admin:${a[0].replace(':','/')}" class="${sec===a[0].replace(':','/')?'on':''}">${a[1]}</button>`).join('')}</div><div class="list">${MEMO['adm'+sec]||'<p class="empty">…</p>'}</div>`;
   const l=$('.list',v),[s,kind]=sec.split('/');
-  try{await PANEL[s](l,kind)}catch(e){l.innerHTML=`<p class="empty">${errText(e)}</p>`}
+  // lists are shown from the last visit while the new copy loads (never forms, so nothing typed is lost)
+  try{await PANEL[s](l,kind);if(['content','chats','users','suggestions'].includes(s))MEMO['adm'+sec]=l.innerHTML}catch(e){l.innerHTML=`<p class="empty">${errText(e)}</p>`}
 }
 const bubble=m=>`<div class="bubble ${m.from_admin?'me':''}">${linkify(m.body)}<time>${fmtDate(m.created_at)}</time></div>`;
 const none='<p class="empty">موردی نیست.</p>';

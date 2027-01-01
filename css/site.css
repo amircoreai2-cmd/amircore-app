@@ -593,3 +593,12 @@ body.in-blog .fab,body.in-blog .totop,body.in-blog .progress{display:none}
   .modal .sheet,.menu-panel{background:rgba(245,249,255,.98)}
   .page .appbar{background:rgba(232,243,253,.97)}
 }
+
+/* while the app or the blog is open, the site behind it is not drawn at all */
+body.in-app main,body.in-app .content,body.in-app .fab,body.in-app .progress,body.in-app .totop,body.in-blog main,body.in-blog .content{display:none}
+
+/* ===== one-tap entrance (only when the browser holds the music back) ===== */
+.gate{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;width:100%;border:0;cursor:pointer;background:linear-gradient(140deg,#e8f3fd,#d9d8fa 60%,#f3d8f3);color:#06192f}
+.gate img{width:min(240px,62vw)}
+.gate span{padding:14px 58px;border-radius:30px;background:var(--grad);color:#fff;font-size:20px;font-weight:700;box-shadow:0 12px 28px rgba(122,34,214,.35)}
+.gate small{font-size:14px;opacity:.75}
